@@ -4,6 +4,21 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.19 (2026-12-07): decoder tricks and the 0.1.18 scams in more languages
+
+The command decoder undoes PowerShell `.Replace()` / `-join` strings and cmd or PowerShell variables; the charge, storage, sextortion and recovery scams got patterns in ten more languages (CHANGELOG). Tuned on the dev half only, frozen after a full dev run, then test and held-out run once.
+
+| | 0.1.18 | 0.1.19 |
+|---|---:|---:|
+| IMC25 reported scam texts flagged, test half (12,307) | 4,215 | 4,217 |
+| Every other count on the test and held-out halves and PhreshPhish | | unchanged |
+
+- The two new test-half detections are one Spanish and one Hindi text. No honest message, link or command changed in any split.
+- On the dev half, the only change was one Hindi prize text going from medium to high.
+- **Almost all of the change is unmeasured.** Public data in these languages has few or none of these scams, and no public set has commands built with `.Replace()` or `set` variables. The evidence is `test/research-0.1.19.test.ts` (35 scam texts and 6 honest ones, written for the test) and the decoder cases in `test/rule-cases.ts`. The patterns are machine-written and need native review.
+
+Raw numbers: `bench/results/test-0.1.19.json`, `holdout-0.1.19.json`, `phreshphish-0.1.19.json`.
+
 ## 0.1.18 (2026-12-07): a second research review
 
 27 proposals from three reviews of 2025-2026 threat reports (links, scam texts, pasted commands); 18 new warnings and new patterns for 10 existing rules came out of them (CHANGELOG lists them and their sources). Written from the reports and tuned on the dev half and the PhreshPhish train split only.

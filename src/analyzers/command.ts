@@ -126,7 +126,83 @@ export function deobfuscateCommand(text: string): { text: string; tricks: string
     tricks.push('character codes');
     t = charArrays;
   }
+  // 0.1.19: strings built at run time ("'iZZwr'.Replace('ZZ','')", "('i','e','x') -join ''") and variables that hold a
+  // program name ("set a=ms&set b=hta&call !a!!b!", "$c='iex'; & $c"). Each is expanded once, for matching only.
+  const built = buildPsStrings(t);
+  if (built !== t) {
+    tricks.push('strings built at run time');
+    t = built;
+  }
+  const cmdVars = expandCmdVariables(t);
+  if (cmdVars !== t) {
+    tricks.push('cmd variables');
+    t = cmdVars;
+  }
+  const psVars = expandPsVariables(t);
+  if (psVars !== t) {
+    tricks.push('PowerShell variables');
+    t = psVars;
+  }
   return { text: t, tricks };
+}
+
+const QUOTED_RE = /(['"])([^'"\n]{0,40})\1/g;
+/** Only plain text is replaced; a regular expression from the pasted text is never compiled. */
+const LITERAL_RE = /^[\w .,:/\\-]{1,40}$/;
+
+/** PowerShell `.Replace()`, literal `-replace` and `-join` on quoted strings, repeated for chains (at most 8 rounds). */
+function buildPsStrings(text: string): string {
+  if (!/\.replace\(|-c?replace\b|-join\b/i.test(text)) return text;
+  let out = text;
+  for (let round = 0; round < 8; round++) {
+    const next = out
+      .replace(/(['"])([^'"\n]{0,500})\1\s{0,3}\.replace\(\s{0,3}(['"])([^'"\n]{1,40})\3\s{0,3},\s{0,3}(['"])([^'"\n]{0,40})\5\s{0,3}\)/gi, (all, q: string, s: string, _q2, from: string, _q3, to: string) =>
+        LITERAL_RE.test(from) ? `${q}${s.split(from).join(to)}${q}` : all,
+      )
+      .replace(/(['"])([^'"\n]{0,500})\1\s{0,3}-c?replace\s{0,3}(['"])([^'"\n]{1,40})\3\s{0,3},\s{0,3}(['"])([^'"\n]{0,40})\5/gi, (all, q: string, s: string, _q2, from: string, _q3, to: string) =>
+        LITERAL_RE.test(from) ? `${q}${s.split(new RegExp(from.replace(/[.\\/-]/g, '\\$&'), 'i')).join(to)}${q}` : all,
+      )
+      .replace(/\(\s{0,3}((?:['"][^'"\n]{0,40}['"]\s{0,3},\s{0,3}){1,200}['"][^'"\n]{0,40}['"])\s{0,3}\)\s{0,3}-join\s{0,3}(['"])([^'"\n]{0,5})\2/gi, (_all, list: string, _q, sep: string) =>
+        `'${[...list.matchAll(QUOTED_RE)].map((x) => x[2] ?? '').join(sep)}'`,
+      )
+      .replace(/-join\s{0,3}\(\s{0,3}((?:['"][^'"\n]{0,40}['"]\s{0,3},\s{0,3}){1,200}['"][^'"\n]{0,40}['"])\s{0,3}\)/gi, (_all, list: string) =>
+        `'${[...list.matchAll(QUOTED_RE)].map((x) => x[2] ?? '').join('')}'`,
+      );
+    if (next === out) break;
+    out = next;
+  }
+  return out;
+}
+
+/** cmd `set name=value` followed by `%name%`, `!name!` or a substring `%name:~2,5%`. */
+function expandCmdVariables(text: string): string {
+  if (!/\bset\s/i.test(text)) return text;
+  const vars = new Map<string, string>();
+  const setRe = /\bset\s{1,3}"?([a-z_]\w{0,30})=([^&|\n"]{0,300})/gi;
+  let m: RegExpExecArray | null;
+  while ((m = setRe.exec(text)) !== null && vars.size < 50) vars.set((m[1] ?? '').toLowerCase(), m[2] ?? '');
+  if (vars.size === 0) return text;
+  const part = (v: string, a: string | undefined, l: string | undefined): string => {
+    if (a === undefined) return v;
+    const s = Number(a) < 0 ? Math.max(0, v.length + Number(a)) : Number(a);
+    if (l === undefined) return v.slice(s);
+    const n = Number(l);
+    return n < 0 ? v.slice(s, Math.max(s, v.length + n)) : v.slice(s, s + n);
+  };
+  return text.replace(/([%!])([a-z_]\w{0,30})(?::~(-?\d{1,4})(?:,(-?\d{1,4}))?)?\1/gi, (all, _d, name: string, a: string | undefined, l: string | undefined) => {
+    const v = vars.get(name.toLowerCase());
+    return v === undefined ? all : part(v, a, l);
+  });
+}
+
+/** PowerShell `$name = 'text'` followed by `$name` or `${name}` (not where it is assigned again). */
+function expandPsVariables(text: string): string {
+  if (!/\$[a-z_]\w{0,30}\s{0,3}=\s{0,3}['"]/i.test(text)) return text;
+  const vars = new Map<string, string>();
+  const setRe = /\$([a-z_]\w{0,30})\s{0,3}=\s{0,3}(['"])([^'"\n]{0,300})\2/gi;
+  let m: RegExpExecArray | null;
+  while ((m = setRe.exec(text)) !== null && vars.size < 50) vars.set((m[1] ?? '').toLowerCase(), m[3] ?? '');
+  return text.replace(/\$\{?([a-z_]\w{0,30})\}?(?!\s{0,3}=[^=])/gi, (all, name: string) => vars.get(name.toLowerCase()) ?? all);
 }
 
 const INSTALLER_URL_TAIL: ReadonlySet<number> = new Set([...')"\'`;,'].map((c) => c.charCodeAt(0)));

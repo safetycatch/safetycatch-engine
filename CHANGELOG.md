@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.19] - 2026-12-07
+
+Follow-up to the 0.1.18 research review. Tuned on the dev half only, then frozen; test and held-out run once (BENCHMARKS.md).
+
+### Added: pasted commands
+
+- The command decoder now undoes three more ways of hiding a keyword before the rules look at it:
+  - PowerShell strings built at run time: `'iZZex'.Replace('ZZ','')`, literal `-replace`, and `('i','e','x') -join ''` / `-join (…)`. Only plain text is replaced; a pattern taken from the pasted command is never compiled as a regular expression.
+  - cmd.exe variables: `set a=pow` … `%a%`, `!a!` and `%a:~0,3%` substrings.
+  - PowerShell variables: `$a = 'iex'` … `& $a`.
+- The decoded keyword is reported by `cmd.obfuscation.hidden-keyword`, with the trick named ("strings built at run time", "cmd variables", "PowerShell variables"). Two 0.1.18 test inputs built with cmd variables went from high to critical. On the dev command sets (NL2Bash, tldr, ClickGrab, ClickFix Observer, Atomic Red Team) no finding changed at any level.
+
+### Added: scam texts in more languages
+
+- The parts behind the 0.1.18 combinations now have patterns in Spanish, Portuguese, French, German, Dutch, Italian, Indonesian, Hindi, Arabic and Urdu (machine-written, need native review):
+  - a charge, renewal or invoice (`msg.charge-notice`);
+  - "to cancel / for a refund" (`msg.cancel-dispute`). "If you do not recognise this payment" is left out on purpose, because genuine card alerts say it;
+  - "your storage is full" (`msg.storage-full`) and "your photos will be deleted" (`msg.deletion-threat`);
+  - "I recorded you / I hacked your device" (`msg.kompromat`) and "I will send it to all your contacts" (`msg.spread-threat`);
+  - pay or send in Bitcoin or USDT, and a crypto wallet address (`msg.crypto-payment`);
+  - offers to recover lost or stolen money (`msg.recovery-scam`).
+- Phone numbers to call in Hindi script (`msg.callback-number`).
+- So "Su suscripción de Norton ha sido renovada … para cancelar, llame al …", "Ihr iCloud-Speicher ist voll … werden gelöscht" and the sextortion e-mail in German or Arabic now get the same warnings as in English. `test/research-0.1.19.test.ts` has 35 such texts and 6 honest ones.
+- On the dev half no result changed except one Hindi prize text (medium to high). Public data in these languages contains few or none of these scams, so most of the change is tested only on the written examples.
+
 ## [0.1.18] - 2026-12-07
 
 A second research review: three searches of 2025-2026 threat reports (phishing links and sign-in tricks, scam texts, pasted commands and AI-agent attacks), each gap checked against the current code before anything was written. Tuned on the dev half of the public data and the PhreshPhish train split only, then frozen. See BENCHMARKS.md for what could and could not be measured, including a second run of the command part of the test split.
