@@ -4,6 +4,27 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.18 (2026-12-07): a second research review
+
+27 proposals from three reviews of 2025-2026 threat reports (links, scam texts, pasted commands); 18 new warnings and new patterns for 10 existing rules came out of them (CHANGELOG lists them and their sources). Written from the reports and tuned on the dev half and the PhreshPhish train split only.
+
+| | 0.1.17 | 0.1.18 |
+|---|---:|---:|
+| IMC25 reported scam texts flagged, test half (12,307) | 4,206 | 4,215 |
+| PhiUSIIL phishing URLs caught, test half (45,229) | 3,665 | 3,686 |
+| PhiUSIIL honest URLs flagged, test half (67,062) | 49 | 49 |
+| PhreshPhish phishing URLs caught, official test split (76,800) | 5,894 | **5,999** |
+| PhreshPhish honest URLs flagged, official test split (91,260) | 101 | **102** |
+| OpenPhish 2026 phishing links caught, held out (17,801) | 3,354 | 3,372 |
+| ClickFix Command Catalog (vendor reports) caught, held out (52) | 42 | **44** |
+| Honest links, messages and commands flagged, every other set | | unchanged |
+
+- **One new false alarm** on PhreshPhish (101 → 102). It was not looked at, so that the test split stays unread.
+- **The command part of the test and held-out splits was run twice.** The first run (rules frozen, but checked on dev only for links and messages) flagged one more honest NL2Bash command on the test half (10 → 11). The dev check that should have come first then showed 7 new false alarms on dev, all from `cmd.unix.shred-home` (`find ~ -atime +100 -delete`, `find /home -samefile f | xargs rm`). The rule was rewritten on dev only: it now fires only when nothing between the folder and the delete narrows the selection. Dev went back to 9; the second run of test and held-out is the one in the table. Every link and message number is identical in both runs.
+- **Most new checks have no data to be measured on:** sextortion, fund-recovery offers, "storage full" scares, Salesforce and OAuth sign-in tricks, HTML/SVG attachments, fake slashes in site names, and most of the command rules (Deno/Node loaders, cache smuggling, Git settings, cloud metadata). Their evidence is the published examples and the cases in `test/rule-cases.ts` and `test/research-0.1.18.test.ts`. On the dev half, the "com-"/"gov-" domain check matched 23 phishing and 0 honest links; on the PhreshPhish train split, the link changes added 123 phishing and 2 honest links (both on one hotel network, now listed as an exception).
+
+Raw numbers: `bench/results/test-0.1.18.json`, `holdout-0.1.18.json`, `phreshphish-0.1.18.json`.
+
 ## 0.1.17 (2026-12-04): link-free account scares, brand typos, wrong-number openers
 
 Three rules (CHANGELOG): an account scare plus "click the link / verify here / verify immediately:" in seven languages; a misspelt brand joined to an action word in a link (`amazn-verify`, `micorsoft-login`); "is this Anna?" openers feeding the investment-scam combination. Written from the IMC25 dev half and published examples. Then checked on the dev splits (IMC25 dev 3,958 → 4,304 flagged; PhreshPhish train 18,303 → 18,376 phishing, false alarms 319 → 319 of 276,729) and frozen. The test and held-out splits were run once.

@@ -61,6 +61,21 @@ export const PLATFORMS: readonly Platform[] = [
   // Trend Micro (Sep 2025) found fake CAPTCHA pages there and on CodeSandbox previews.
   { id: 'lovable', name: 'Lovable (lovable.app)', hosts: ['lovable.app'], kind: 'site-builder' },
   { id: 'codesandbox', name: 'a CodeSandbox preview', hosts: ['csb.app'], kind: 'site-builder' },
+  // 0.1.18: platforms seen hosting phishing lures in 2025-2026 reports. Only the paths users publish under are listed,
+  // so the platforms' own sign-in pages are not "a page anyone can publish".
+  { id: 'bubble', name: 'Bubble (bubbleapps.io)', hosts: ['bubbleapps.io'], kind: 'site-builder' }, // cirosec, Feb 2026
+  { id: 'gamma', name: 'Gamma', hosts: ['gamma.site'], kind: 'site-builder' }, // Abnormal, Apr 2025
+  { id: 'gamma-docs', name: 'Gamma', hosts: ['gamma.app'], paths: ['/docs/'], kind: 'docs-forms' },
+  { id: 'figma', name: 'Figma', hosts: ['figma.site'], kind: 'site-builder' }, // ANY.RUN, Oct 2025
+  { id: 'figma-files', name: 'Figma', hosts: ['figma.com', 'www.figma.com'], paths: ['/proto/', '/deck/', '/board/'], kind: 'docs-forms' },
+  { id: 'sway', name: 'Microsoft Sway', hosts: ['sway.cloud.microsoft', 'sway.office.com'], kind: 'docs-forms' }, // Netskope 2024
+  { id: 'looker-studio', name: 'Looker Studio', hosts: ['lookerstudio.google.com'], paths: ['/reporting/', '/s/'], kind: 'docs-forms' }, // Check Point
+  { id: 'clickup', name: 'ClickUp', hosts: ['clickup-attachments.com', 'doc.clickup.com', 'sharing.clickup.com'], kind: 'file-sharing' }, // Microsoft, Jul 2026
+  { id: 'hugging-face', name: 'Hugging Face', hosts: ['hf.space'], kind: 'site-builder' }, // Bitdefender 2026
+  { id: 'hugging-face-files', name: 'Hugging Face', hosts: ['huggingface.co'], paths: ['/datasets/', '/spaces/'], kind: 'file-sharing' },
+  { id: 'canva-design', name: 'a shared Canva design', hosts: ['canva.com', 'www.canva.com'], paths: ['/design/'], kind: 'docs-forms' }, // Abnormal
+  { id: 'lucid', name: 'Lucid', hosts: ['lucid.app'], paths: ['/documents/', '/lucidchart/', '/lucidspark/', '/publicsegments/'], kind: 'docs-forms' },
+  { id: 'copilot-studio', name: 'a Copilot Studio agent page', hosts: ['copilotstudio.microsoft.com'], paths: ['/environments/'], kind: 'ai-share' }, // Datadog, Oct 2025
 
   // Developer hosting
   { id: 'github-pages', name: 'GitHub Pages', hosts: ['github.io'], kind: 'code-hosting' },
@@ -114,6 +129,7 @@ export const SHORTENERS: readonly string[] = [
   'bit.ly', 'bitly.com', 'tinyurl.com', 'ow.ly', 'is.gd', 'buff.ly', 'rebrand.ly', 'cutt.ly', 't.ly', 'rb.gy', 's.id',
   'shorturl.at', 'tiny.cc', 'bit.do', 'v.gd', 'qrco.de', 'shorte.st', 'adf.ly', 'bl.ink', 'short.io', 'soo.gd', 'x.gd',
   'urlz.fr', 'l.ead.me', 'tiny.one', 'shrtco.de', 'clck.ru', 'surl.li', 'u.to', 'qr.me-qr.com', 'qr-codes.io', 'lnkd.in', 't.co',
+  'myqrcode.mobi',
 ];
 
 /** Known open redirectors: host, path prefix and the query parameter that holds the destination. */
@@ -138,6 +154,7 @@ export const REDIRECTORS: ReadonlyArray<{ readonly host: string; readonly path: 
   { host: 'www.bing.com', path: '/ck/a', params: ['u'], name: 'Bing' },
   { host: 'safelinks.protection.outlook.com', path: '/', params: ['url'], name: 'Microsoft Safe Links', wrapper: true },
   { host: 'urldefense.proofpoint.com', path: '/v2/url', params: ['u'], name: 'Proofpoint URL Defense', wrapper: true },
+  { host: 'linkprotect.cudasvc.com', path: '/url', params: ['a'], name: 'Barracuda Link Protection', wrapper: true },
 ];
 
 /**
@@ -149,6 +166,8 @@ export const RISKY_TLDS: readonly string[] = [
   'cf', 'tk', 'ga', 'work', 'fit', 'support', 'lol', 'cam', 'mom', 'beauty', 'hair', 'autos', 'boats', 'yachts',
   'homes', 'motorcycles', 'pw', 'su', 'win', 'bid', 'loan', 'racing', 'review', 'party', 'trade', 'date', 'download',
   'stream', 'accountant', 'science', 'faith', 'cricket', 'men', 'gdn', 'kim', 'country', 'ru.com', 'sa.com',
+  // 0.1.18: from the Cybercrime Information Center's table for May 2025 to April 2026 (59% of .xin names were reported).
+  'xin', 'garden', 'help', 'mobi', 'qpon', 'live', 'ink', 'best', 'lat', 'wang', 'life', 'vip', 'pro',
 ];
 
 /** TLDs that look like file extensions and confuse people ("invoice.zip"). */

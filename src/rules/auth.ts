@@ -30,6 +30,9 @@ export const AUTH_RULES: readonly RuleDef[] = [
   auth({ id: 'auth.oauth.redirect-risky-host', severity: 'high', weight: 60, title: 'Access would go to a throwaway site', detail: 'After you approve, the access is sent to {host} ({reasonText}). Real apps receive access on their own website.', tags: ['risky-redirect'], advice: ['advice.auth.consent-review'] }),
   auth({ id: 'auth.oauth.redirect-insecure', severity: 'medium', weight: 35, title: 'Access would be sent without encryption', detail: 'After you approve, the access is sent to an unencrypted (http) address: {host}.', tags: ['risky-redirect'] }),
   auth({ id: 'auth.oauth.redirect-unrelated', severity: 'medium', weight: 35, title: 'The app is not the site that sent you here', detail: 'You came from {referrer}, but the access would go to {host}. If you did not mean to connect {host}, stop.', tags: ['from-elsewhere'] }),
+  // 0.1.18: a real sign-in link built to fail ("prompt=none" with a broken scope), so that {provider} itself forwards you
+  // to the attacker's site (Microsoft, 2 Mar 2026; Tenable TRA-2026-51).
+  auth({ id: 'auth.oauth.silent-redirect', severity: 'high', weight: 65, title: 'Real {provider} link that forwards you elsewhere', detail: 'This {provider} sign-in link is built to fail on purpose ({reasonText}), and a failed sign-in sends you on to {host}. It borrows the {provider} address to get you to that site.', tags: ['redirect', 'deception'], advice: ['advice.url.dont-sign-in'] }),
   auth({ id: 'auth.oauth.from-message', severity: 'medium', weight: 40, title: 'Permission request opened from an email or chat', detail: 'You opened this permission request from {referrerText}. "Consent phishing" sends people links like this so a malicious app gets into their account without a password.', tags: ['from-message'], advice: ['advice.auth.not-sent'], refs: ['https://www.ic3.gov/PSA'] }),
   auth({ id: 'auth.oauth.first-party-client', severity: 'low', weight: 20, title: 'Signs in to {client}', detail: 'This sign-in is for {client}, a Microsoft tool. That is normal if you are using {client} yourself. Attackers also use it in "ConsentFix" tricks where they ask you to copy the address bar afterwards.', tags: ['first-party-client'] }),
   auth({ id: 'auth.idp-path-impersonation', severity: 'high', weight: 70, title: '{brand} sign-in address on the wrong site', detail: 'The address copies the path of {brand}\'s real sign-in page, but the site is {domain}. Phishing kits that relay your sign-in and 2-step code look exactly like this.', tags: ['aitm'], advice: ['advice.url.dont-sign-in'] }),
@@ -84,6 +87,10 @@ export const DEVICE_CODE_ENDPOINTS: readonly DeviceCodeEndpoint[] = [
   { provider: 'AWS', hostRe: /^device\.sso\.[a-z0-9-]{2,30}\.amazonaws\.com$/, paths: ['/'] },
   { provider: 'AWS', hostRe: /^[a-z0-9-]{1,63}\.awsapps\.com$/, paths: ['/start'], fragment: '/device' },
   { provider: 'Okta', hostRe: /^[a-z0-9-]{1,63}\.okta(?:preview)?\.com$/, paths: ['/activate'] },
+  // 0.1.18: Salesforce connected-app sign-in page used in UNC6040 voice-phishing (GTIG, Jun 2025; FBI CSA 250912).
+  { provider: 'Salesforce', host: 'login.salesforce.com', paths: ['/setup/connect'] },
+  { provider: 'Salesforce', host: 'test.salesforce.com', paths: ['/setup/connect'] },
+  { provider: 'Salesforce', hostRe: /^[a-z0-9-]{1,80}\.my\.salesforce\.com$/, paths: ['/setup/connect'] },
   { provider: 'Auth0', hostRe: /^[a-z0-9-]{1,63}(?:\.[a-z]{2})?\.auth0\.com$/, paths: ['/activate'] },
 ];
 
@@ -98,6 +105,7 @@ export const PROVIDER_DOMAINS: Readonly<Record<string, readonly string[]>> = {
   AWS: ['amazonaws.com', 'awsapps.com', 'amazon.com', 'aws.dev'],
   Okta: ['okta.com', 'oktapreview.com'],
   Auth0: ['auth0.com'],
+  Salesforce: ['salesforce.com', 'force.com'],
   Slack: ['slack.com'],
   Dropbox: ['dropbox.com'],
   Discord: ['discord.com', 'discordapp.com'],

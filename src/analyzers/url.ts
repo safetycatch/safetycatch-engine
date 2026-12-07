@@ -54,7 +54,9 @@ const GENERIC_LABELS: ReadonlySet<string> = new Set([
 ]);
 /** Sites whose sub-domains are named after the product they are about (wikis, download catalogues, review pages). */
 const BRAND_TOPIC_SITES: ReadonlySet<string> = new Set(['fandom.com', 'softonic.com', 'uptodown.com', 'pissedconsumer.com']);
-const LOOSE_KINDS: ReadonlySet<string> = new Set(['omission', 'insertion', 'adjacent-key', 'two-edits']);
+/** Honest sites whose name starts with "com-" and that give each customer a sub-domain (PhreshPhish train split, 0.1.18). */
+const FAKE_PREFIX_SITES: ReadonlySet<string> = new Set(['com-hotel.com']);
+const LOOSE_KINDS: ReadonlySet<string> =new Set(['omission', 'insertion', 'adjacent-key', 'two-edits']);
 const CLAIM_CACHE = new Map<string, RegExp>();
 
 /** "Sign in to <brand>", "<brand> account", "verify your <brand>" for one brand (compiled once). */
@@ -355,6 +357,14 @@ function checkIdn(b: VerdictBuilder, info: HostInfo): void {
     b.add('url.idn', { params: { unicode: info.host } });
     return;
   }
+  // 0.1.18: a slash look-alike between Latin letters or digits ("booking.comんdetailんlogin.example", Netcraft 2025).
+  // Latin with Hiragana is an allowed mix (UTS 39), so the mixed-script check below never sees it. Japanese names keep
+  // "ん" between kana, never between two Latin letters.
+  const slash = /[a-z0-9]([んノ⁄∕⧸╱])[a-z0-9]/.exec(info.unicode);
+  if (slash) {
+    b.add('url.fake-slash', { params: { unicode: info.unicode, char: slash[1] ?? '', domain: info.domain ?? info.host }, evidence: info.unicode });
+    return;
+  }
   const labels = info.unicode.split('.');
   const uniDomainLabel = labels.length >= 2 ? (labels[labels.length - 2] ?? '') : (labels[0] ?? '');
   // Homograph of a brand: the skeleton of the registrable label (or any label) spells a brand.
@@ -386,6 +396,9 @@ function checkIdn(b: VerdictBuilder, info: HostInfo): void {
 function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: string, platformName: string | undefined): void {
   const domain = info.domain ?? info.host;
   let brandFound = false;
+  // Private-use names ("metadata.google.internal", "router.lan") cannot be registered by anyone; a brand there is the
+  // network's own name for a service, never a public phishing site.
+  if (/\.(?:internal|local|lan|localhost|home\.arpa|intranet|corp)$/.test(info.host)) return;
 
   // Long hosts and paths get a trigram index, so the many keyword checks below do not each rescan them.
   const hostIndex = new TextIndex(info.host);
@@ -569,6 +582,13 @@ function checkStructure(b: VerdictBuilder, info: HostInfo, host: string): void {
   const hostHyphens = info.unicode.split('-').length - 1;
   if (labelHyphens >= 3 || hostHyphens >= 5) b.add('url.many-hyphens');
   if (host.length > 60) b.add('url.long-host');
+  // 0.1.18: "e-zpassny.gov-tosz.live", "irs.gov-tax.cfd": the registrable name starts with "com-" or "gov-" so the
+  // address reads like "<agency>.gov/...". A sub-domain other than "www" must come first, or nothing is disguised.
+  const fake = /^(com|gov|gob|gouv)-[a-z0-9]/.exec(info.domainLabel ?? '');
+  if (fake && subLabels.some((l) => l !== 'www') && !b.has('url.brand-domain-in-subdomain') && !FAKE_PREFIX_SITES.has(info.domain ?? '')) {
+    const shown = `${(info.subdomain ?? '').replace(/^www\./, '')}.${fake[1] ?? ''}`;
+    b.add('url.fake-tld-prefix', { params: { fake: fake[1] ?? '', shown, domain: info.domain ?? host }, evidence: host });
+  }
   const suffix = info.publicSuffix ?? '';
   const tld = suffix.slice(suffix.lastIndexOf('.') + 1);
   if (FILE_EXTENSION_TLDS.includes(tld)) b.add('url.tld-file-extension', { params: { tld, domain: info.domain ?? host } });

@@ -933,6 +933,157 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     patterns: [/>>\s{0,3}(?:~|\$home)?\/?\.(?:bashrc|zshrc|profile|bash_profile|zprofile)\b/i],
     requires: [/\b(?:curl|wget|base64)\b|\/dev\/tcp\//i],
   },
+  // 0.1.18 ------------------------------------------------------------------------------------------------
+  {
+    // ClickFix loaders moved to Node.js and Deno in 2025-2026 (Microsoft, Apr 2025; Netskope, Apr 2026; Sophos, Jun 2026;
+    // CSA LeakNet note, Mar 2026). Same idea as Python's exec(urlopen(...)) in 0.1.15.
+    id: 'cmd.script-fetch-eval',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 65,
+    title: 'Downloads code and runs it inside a script engine',
+    detail: 'The command starts Node.js, Deno, Perl, Ruby or PHP, downloads code from the internet and runs it at once, so nothing is saved for you or your antivirus to look at.',
+    tags: ['download', 'execute', 'in-memory'],
+    patterns: [
+      /\b(?:node|nodejs|bun)(?:\.exe)?\b[^\n]{0,40}?\s(?:-e|--eval|-p|--print)\s[^\n]{0,400}?(?:\bfetch\s{0,3}\(|\bhttps?\.(?:get|request)\s{0,3}\(|require\(\s{0,3}["'`]https?["'`]\s{0,3}\)\s{0,3}\.(?:get|request))[^\n]{0,400}?(?:\beval\b|\bnew\s{1,3}Function\b|\bvm\.run\w*|\bchild_process\b|\bimport\(\s{0,3}["'`]data:)/i,
+      /\bdeno(?:\.exe)?\s{1,5}(?:run|eval)\b(?=[^\n]{0,160}?(?:\s-A\b|--allow-all\b|--allow-run\b))[^\n]{0,160}?https?:\/\/(?!(?:deno\.land|jsr\.io|esm\.sh)\/)/,
+      /\bperl(?:\.exe)?\b[^\n]{0,80}?(?:-MLWP|-MHTTP::Tiny|LWP::Simple|HTTP::Tiny)[^\n]{0,300}?\beval\b/i,
+      /\bruby(?:\.exe)?\b[^\n]{0,80}?(?:open-uri|net\/http|net::http|uri\.open)[^\n]{0,300}?\beval\b/i,
+      /\bphp(?:\.exe)?\s{1,5}-r\b[^\n]{0,200}?\beval\s{0,3}\(\s{0,3}(?:file_get_contents|curl_exec)\b/i,
+    ],
+    advice: ['advice.cmd.dont-run'],
+  },
+  {
+    // "Matryoshka" macOS ClickFix (Intego, Feb 2026): Base64, then gzip, then a shell.
+    id: 'cmd.unix.decode-unpack-exec',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 65,
+    title: 'Unpacks hidden text and runs it',
+    detail: 'The command decodes Base64 text, unpacks it and runs the result, wrapping the real command in two layers so you cannot read it.',
+    tags: ['decode', 'obfuscation', 'pipe-to-shell'],
+    patterns: [
+      /\bbase64\s{1,5}(?:-d|-D|--decode)\b[^\n|]{0,200}\|\s*(?:gunzip|gzip\s{1,5}-d\w*|zcat|xz\s{1,5}-d\w*|unxz|bunzip2|zstd\s{1,5}-d\w*)\b[^\n|]{0,40}\|\s*(?:sudo\s{1,5})?(?:\/(?:usr\/)?bin\/)?(?:ba|z|k|da)?sh\b/i,
+      /(?:\beval\s{1,5}|\b(?:ba|z|k|da)?sh\s{1,5}-c\s{1,5})["']?\$\([^\n)]{0,6000}?\bbase64\s{1,5}(?:-d|-D|--decode)\b/i,
+      /\b([a-z_]\w{0,30})=["']?\$\([^\n]{0,200}?\bbase64\s{1,5}(?:-d|-D|--decode)\b[\s\S]{0,8000}?\beval\s{1,5}["']?\$\{?\1\b/i,
+    ],
+    advice: ['advice.cmd.dont-run'],
+  },
+  {
+    // cmd.exe delayed expansion builds a program name from pieces ("set a=ms&set b=hta&call !a!!b! ...") so that no
+    // filter sees "mshta" (blueteam.cool, "ClickFix in 2026", Aug 2026).
+    id: 'cmd.win.split-variables',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 60,
+    title: 'Builds the command from hidden pieces',
+    detail: 'The command glues a program name together from short variables at run time, so the real command never appears in the text you paste.',
+    tags: ['obfuscation', 'concealment'],
+    patterns: [
+      /\bcmd(?:\.exe)?\b[^\n]{0,20}?\/v(?::on)?\b[^\n]{0,400}?(?:(?:![a-z_]\w{0,15}!){2,}|![a-z_]\w{0,15}:~-?\d{1,3},-?\d{1,3}!)/i,
+      /\bset\s{1,3}["']?[a-z_]\w{0,15}=[^\n]{0,200}?(?:(?:%(?!(?:date|time|cd|random|errorlevel)\b)[a-z_]\w{0,15}%){3,}|%(?!(?:date|time|cd)\b)[a-z_]\w{0,15}:~-?\d{1,3},-?\d{1,3}%)/i,
+    ],
+    advice: ['advice.cmd.dont-run'],
+  },
+  {
+    // "Cache smuggling" FileFix (Expel, Oct 2025; Huntress, Nov 2026): the page plants a payload in the browser cache and
+    // the pasted command digs it out and runs it. Clearing the cache ("rd /s /q ...\Cache") is common advice and stays quiet.
+    id: 'cmd.browser-cache-payload',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 65,
+    title: 'Runs a file hidden in your browser cache',
+    detail: 'The command searches the browser cache for a file the web page planted there, then copies or unpacks it and runs it. Nothing is downloaded, so security tools see no download.',
+    tags: ['execute', 'concealment', 'remote-payload'],
+    patterns: [
+      /(?:cache[\\/]cache_data|code cache|cache2[\\/]entries)[^\n]{0,400}?(?:\b(?:x?copy|move)\b|expand-archive|readall(?:bytes|text)|writeallbytes|\s-match\b|\.(?:bat|cmd|exe|ps1)\b|\bstart\b)/i,
+      /\buser data["']?\s{1,5}%{1,2}~?[a-z]\s{1,5}in\s{0,3}\(\s{0,3}f_\*/i,
+    ],
+    advice: ['advice.cmd.dont-run'],
+  },
+  {
+    // Git settings that run a program (GitSpawn, CSA note, Sep 2026). Only values that point to a temporary folder, a
+    // shell, a download or an append are flagged; "core.fsmonitor=false" and "gh auth git-credential" stay quiet.
+    id: 'cmd.git-config-exec',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 60,
+    title: 'Makes Git run a hidden command',
+    detail: 'The command sets a Git option that runs a program every time you use Git in that folder (or every folder), pointing it at a script or shell command.',
+    tags: ['persistence', 'execute'],
+    patterns: [
+      /\bgit\b[^\n;&|]{0,80}?(?:\s-c\s{1,3}|\bconfig\s{1,3}(?:--[a-z-]{1,30}\s{1,3}){0,3})["']?(?:core\.(?:fsmonitor|sshcommand|hookspath|askpass)|diff\.external|diff\.[\w-]+\.textconv|filter\.[\w-]+\.(?:clean|smudge|process)|credential(?:\.\S{1,80})?\.helper|uploadpack\.packobjectshook)["']?(?:\s{0,3}=\s{0,3}|\s{1,3})["']?[^\n"']{0,120}?(?:\/tmp\/|\/dev\/shm\/|%temp%|\$env:temp|\$\(|\bsh\s{1,3}-c\b|\bbash\b|\bcurl\b|\bwget\b|\bpowershell\b|\/dev\/tcp\/|>>|\.(?:sh|ps1|bat|cmd)\b)/i,
+      /(?:fsmonitor|sshcommand|hookspath|textconv|askpass)\s{0,3}=[^\n]{0,200}?>>?\s{0,3}["']?(?:[^\s"']{0,200}[\\/])?\.git[\\/]config\b/i,
+      /\bgit\b[^\n]{0,80}?(?:--upload-pack[= ]\s{0,3}["']?[^\n"']{0,80}?(?:\/tmp\/|\bsh\b|\$\()|\bext::)/i,
+    ],
+  },
+  {
+    // Cloud instance credentials from the metadata service (AWS-2025-021; "AgentCorruption", Nov 2026). Reading
+    // instance-id or the project id is ordinary; the credential and token paths are not.
+    id: 'cmd.cloud-metadata-credentials',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 45,
+    title: 'Reads the cloud server\'s secret access keys',
+    detail: 'The command asks the cloud metadata service for the server\'s temporary access keys or token. Anyone who gets them can act as that server in the cloud account.',
+    tags: ['sensitive-read'],
+    patterns: [
+      /(?:169\.254\.169\.254|fd00:ec2::254|metadata\.google\.internal|169\.254\.170\.2|100\.100\.100\.200)\S{0,10}\/(?:latest\/meta-data\/(?:iam|ram)\/security-credentials|latest\/user-data|computeMetadata\/v1\/instance\/service-accounts\/[^\s/]{1,80}\/token|metadata\/identity\/oauth2\/token|v2\/credentials)/i,
+    ],
+  },
+  {
+    // Shai-Hulud 2.0 wiper (Sysdig and Unit 42, Nov 2025): shreds every file in the home folder. A "find" limited by
+    // name, age or size ("-name '*.pyc' -delete") stays quiet.
+    id: 'cmd.unix.shred-home',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 65,
+    title: 'Could destroy every file in your home folder',
+    detail: 'The command goes through every file in your home folder and deletes or overwrites it, so the files cannot be recovered.',
+    tags: ['destructive'],
+    patterns: [
+      // Only options that do not narrow the selection may stand between the folder and the delete.
+      /\bfind\s{1,5}["']?(?:~|\$\{?home\}?|\/home|\/users)\/?["']?(?:\s{1,3}(?:-type\s{1,3}[fdl]|-writable|-readable|-user\s{1,3}(?:"[^"\n]{1,40}"|\S{1,40})|-print0|-depth|-xdev|-mount|-follow|-mindepth\s{1,3}\d{1,2}|-maxdepth\s{1,3}\d{1,2})){0,8}\s{0,3}(?:\|\s{0,3}xargs\b[^\n|]{0,40}?\b(?:shred|rm)\b|-exec\s{1,5}(?:shred|rm)\b|-delete\b)/i,
+      /\bshred\b[^\n]{0,40}?\s["']?(?:~|\$\{?home\}?)\/(?:\.?\*|["'\s]|$)/i,
+    ],
+  },
+  {
+    // Shai-Hulud 2.0 (Trend Micro, Nov 2025): root through Docker, then a password-free sudo line.
+    id: 'cmd.unix.root-takeover',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 60,
+    title: 'Takes full control of the computer',
+    detail: 'The command mounts the whole disk into a container, enters the main system process, or lets an account use sudo without a password. Each gives someone full control of the computer.',
+    tags: ['persistence', 'defense-evasion'],
+    patterns: [
+      /\bdocker\s{1,5}(?:run|create)\b[^\n]{0,200}?(?:(?:-v|--volume)[\s=]{1,3}["']?\/:\/|(?:source|src)=\/,)/i,
+      /\bnsenter\b[^\n]{0,30}?(?:-t|--target)\s{0,3}1\b/i,
+      /NOPASSWD:\s{0,3}ALL\b[^\n]{0,120}?(?:\btee\b|>>?)[^\n]{0,60}?\/etc\/sudoers/i,
+    ],
+  },
+  {
+    // Shai-Hulud (Microsoft guidance, Dec 2025) runs a secret scanner over the whole home folder before uploading.
+    id: 'cmd.secret-scan-home',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 40,
+    title: 'Searches your whole computer for passwords and keys',
+    detail: 'The command runs a secret-scanning tool over your home folder or the whole disk. Developers scan their own projects; scanning everything is what credential-stealing malware does.',
+    tags: ['sensitive-read'],
+    patterns: [/\b(?:trufflehog\s{1,5}filesystem|gitleaks\s{1,5}(?:detect|dir)\s{1,5}(?:--source[\s=]{1,3})?|noseyparker\s{1,5}scan)\s{0,5}["']?(?:~|\$\{?home\}?|\/)["']?(?=\s|$)/i],
+  },
+  {
+    // Reverse SSH tunnel to the attacker after a ClickFix foothold (Huntress, Nov 2026).
+    id: 'cmd.ssh-reverse-tunnel',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 40,
+    title: 'Opens a tunnel into your computer',
+    detail: 'The command connects to another computer over SSH and lets that computer reach back into yours (for example Remote Desktop), without checking who it is talking to.',
+    tags: ['remote-access'],
+    patterns: [/\bssh\b(?=[^\n]{0,300}?stricthostkeychecking\s{0,3}=?\s{0,3}no)[^\n]{0,300}?\s-[a-z]{0,6}R\s{0,3}(?:[\w.]{1,64}:)?\d{1,5}:/i],
+  },
 
   // ---------------------------------------------------------------- lures and concealment
   {

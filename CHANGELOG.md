@@ -4,6 +4,48 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.18] - 2026-12-07
+
+A second research review: three searches of 2025-2026 threat reports (phishing links and sign-in tricks, scam texts, pasted commands and AI-agent attacks), each gap checked against the current code before anything was written. Tuned on the dev half of the public data and the PhreshPhish train split only, then frozen. See BENCHMARKS.md for what could and could not be measured, including a second run of the command part of the test split.
+
+### Added: links, sign-in pages and downloads
+
+- `url.fake-tld-prefix` (high): `e-zpassny.gov-tosz.live`, `irs.gov-tax.cfd`, the "com-"/"gov-" domains of the Smishing Triad toll and tax texts (Unit 42, 23 Oct 2025: 194,000 host names). Needs a sub-domain other than `www` in front, so `www.com-magazin.de` stays quiet.
+- `url.fake-slash` (critical): Japanese "ん" and other slash look-alikes between Latin letters (`booking.comんdetailんlogin.<site>`), so the name looks like a page on a real site (Netcraft, 27 Aug 2025). Latin with Hiragana is an allowed mix, so the mixed-script check never saw it.
+- `auth.oauth.silent-redirect` (high): a real Microsoft or Google sign-in link built to fail (`prompt=none` with a missing or made-up scope, an e-mail address in `state`, or sent in a message or QR code), so the provider itself forwards you to the attacker (Microsoft, 2 Mar 2026; Tenable TRA-2026-51).
+- Salesforce's connected-app page (`login.salesforce.com/setup/connect`, `<org>.my.salesforce.com/setup/connect`) is a device sign-in page, like Microsoft's and GitHub's (UNC6040 voice phishing; FBI CSA 250912).
+- `download.web-page-lure` (medium; high when built inside the page): `.html`, `.htm`, `.svg` and similar files named like an invoice, voicemail or secure message, or carrying an e-mail address (Microsoft Q2 2026: HTML is 35-41% of malicious attachments).
+- Platforms where anyone can publish: Bubble, Gamma, Figma Sites and shared files, Microsoft Sway, Looker Studio reports, ClickUp, Hugging Face Spaces and datasets, shared Canva designs, Lucid and Copilot Studio agent pages. Only the user-content paths are listed, so the platforms' own sign-in pages are not affected.
+- 13 domain endings from the Cybercrime Information Center's May 2025-April 2026 table (`xin`, `live`, `life`, `pro`, `vip`, `help`…), still low on their own. `myqrcode.mobi` as a link shortener; Barracuda Link Protection unwrapped like Safe Links.
+
+### Added: scam texts
+
+- `msg.combo.charge-callback` (high): a fake renewal or invoice plus a number to call to cancel or get a refund ("Your Norton subscription was auto-renewed … If you wish to cancel, call …"). An honest "your order was charged, questions? call us" stays quiet.
+- `msg.combo.sextortion` (high): "I recorded you … I will send the video to all your contacts" or "I have access to your device" together with a threat or a crypto demand.
+- `msg.recovery-scam` (low) and `msg.combo.recovery-fee` (high): offers to recover money lost to a scam, high when they ask for a fee, crypto, bank details or a chat app (FBI IC3).
+- `msg.combo.storage-scare` (medium): "your cloud storage is full, your photos will be deleted".
+- Traffic fines in Spanish, Portuguese, Italian, German, Dutch and Arabic, and UK penalty charge notices (`msg.gov-fine`); "you missed jury duty / a warrant has been issued" (`msg.authority-threat`); "Apple Pay / Google Pay suspended" (`msg.account-threat`); stimulus and tariff "rebates" (`msg.tax-refund`); "reply Y to open the payment portal" (`msg.link-reactivate`); "scan the QR code to pay" (`msg.link-cta`); remote "assessor" roles and "reply YES to learn more" for the recruiter combination; weekly pay figures; numbers written as "(888) 555-0199" or after "Helpline:" / "Billing department:"; "a fee in USDT" as a crypto payment; "you have 48 hours" as urgency.
+- The visible new message warnings are translated into all seven languages (machine translation), as are the two new link warnings.
+
+### Added: pasted commands
+
+- `cmd.script-fetch-eval` (high): Node.js, Deno (`run -A`), Perl, Ruby or PHP that download code and run it at once (Microsoft, Apr 2025; Sophos and CSA, 2026).
+- `cmd.unix.decode-unpack-exec` (high): Base64, then gunzip, then a shell ("Matryoshka", Intego, Feb 2026).
+- `cmd.win.split-variables` (high): cmd.exe `!a!!b!` and `!s:~2,5!` tricks that build a program name from pieces.
+- `cmd.browser-cache-payload` (high): a payload dug out of the browser cache and run ("cache smuggling", Expel, Oct 2025). Clearing the cache stays quiet.
+- `cmd.git-config-exec` (high): Git settings that run a script (`core.fsmonitor`, `core.sshCommand`, `credential.helper`) pointing at `/tmp`, a shell or a download ("GitSpawn", Sep 2026). `gh auth git-credential` and `core.hooksPath .husky` stay quiet.
+- `cmd.cloud-metadata-credentials` (medium; critical with an upload): AWS, Azure and Google Cloud instance credentials.
+- `cmd.unix.shred-home` (high), `cmd.unix.root-takeover` (high), `cmd.secret-scan-home` (medium), `cmd.ssh-reverse-tunnel` (medium): the Shai-Hulud 2.0 wiper, Docker and `nsenter` root take-overs, `NOPASSWD:ALL` sudo lines, secret scanners run over the whole home folder, reverse SSH tunnels with host-key checks off.
+
+### Fixed
+
+- `metadata.google.internal` and other private-use names (`.internal`, `.local`, `.lan`, `.home.arpa`) no longer get brand look-alike warnings.
+
+### Results
+
+- Test split: IMC25 reported scam texts 4,206 → 4,215 of 12,307; PhiUSIIL phishing URLs 3,665 → 3,686. Held out: OpenPhish 3,354 → 3,372; vendor ClickFix commands 42 → 44 of 52. PhreshPhish official test split: 5,894 → **5,999** phishing URLs, false alarms 101 → **102** of 91,260. No other false-alarm count changed.
+- Most new checks cannot be measured on the public data (no such messages, links or commands in it); see BENCHMARKS.md.
+
 ## [0.1.17] - 2026-12-04
 
 Three open items from the 0.1.15 research review. Tuned on the dev half of the public data only, then frozen; the test and held-out splits were run once.

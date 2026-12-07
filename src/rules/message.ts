@@ -27,6 +27,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     tags: ['urgency'],
     patterns: [
       L('en', '\\b(?:urgent(?:ly)?|immediately|right away|asap|within (?:1|2|12|24|48|72) (?:hours?|hrs?)|in the next (?:\\d{1,2}) hours|final (?:notice|warning|reminder)|last (?:warning|chance|notice|reminder)|act now|expires? (?:today|tonight)|today only|before midnight|time[- ]sensitive)\\b'),
+      // 0.1.18: "all you have is 48 hours" (sextortion and fine texts).
+      L('en', '\\b(?:you have|all you have is|you\'ve got|you get) (?:only )?(?:\\d{1,2}|twenty[- ]four|forty[- ]eight|seventy[- ]two) (?:hours|hrs)\\b'),
       L('es', '\\b(?:urgente|inmediatamente|de inmediato|en las próximas 24 horas|último aviso|aviso final)\\b'),
       L('pt', '\\b(?:urgente|imediatamente|nas próximas 24 horas|último aviso|aviso final)\\b'),
       L('fr', '\\b(?:urgent|immédiatement|dans les 24 heures|dernier avertissement|dernier rappel)\\b'),
@@ -53,6 +55,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\bverify your (?:account|identity|details|information)\\b'),
       L('en', '\\b(?:update|complete) your (?:kyc|pan|details|information|billing|payment (?:details|information|method))\\b'),
       L('en', '\\bkyc\\b[^.!?]{0,30}\\b(?:expired?|pending|update|suspend\\w*|block\\w*)\\b'),
+      // 0.1.18: "Your Apple Pay has been suspended", "Google Pay is disabled".
+      L('en', '\\b(?:apple pay|google pay|google wallet|apple wallet|samsung pay)\\b[^.!?]{0,40}\\b(?:suspended|disabled|deactivated|locked|blocked|restricted|on hold|frozen)\\b'),
       // 0.1.2: "your ATM card has been de-activated", "your account will block within 24 hr".
       L('en', '\\b(?:account|card|atm card|debit card|credit card|sim)\\b[^.!?]{0,40}\\b(?:de-activated|will block|will be blocked|will be suspended|will be closed|will be deactivated)\\b'),
       // 0.1.8 (reported smishing, IMC25 dev split): fake security alerts ("if this was not you, visit ..."),
@@ -201,6 +205,14 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:outstanding|unpaid|overdue) (?:traffic |parking |speeding )?(?:tickets?|citations?|violations?|fines?)\\b'),
       L('en', '\\b(?:dmv|bmv|mva|department of motor vehicles|motor vehicle (?:division|administration))\\b[^!?\\n]{0,60}\\b(?:final notice|enforcement|penalt\\w+|unpaid|outstanding|overdue)\\b'),
       L('en', '\\badministrative code \\d{1,3}[a-z]?-\\d'),
+      // 0.1.18 (research review): UK penalty charge notices and the same fine texts in other languages.
+      L('en', '\\bpenalty charge notice\\b|\\bpcn\\b[^!?\\n]{0,40}\\b(?:unpaid|outstanding|overdue|pay)\\b|\\b(?:congestion charge|ulez|clean air zone)\\b[^!?\\n]{0,60}\\b(?:unpaid|outstanding|penalty|overdue)\\b'),
+      L('es', '\\b(?:multa|sanci[oó]n|infracci[oó]n)(?: de tr[aá]fico)? (?:pendiente|impagada|no pagada|sin pagar|sin abonar)\\b|\\bdgt\\b[^!?\\n]{0,60}\\b(?:multa|sanci[oó]n)\\b'),
+      L('pt', '\\b(?:multa|infra[cç][aã]o)(?: de tr[aâ]nsito)? (?:pendente|em aberto|n[aã]o paga|vencida)\\b|\\b(?:detran|portage(?:m|ns))\\b[^!?\\n]{0,60}\\b(?:pendente|em d[ií]vida|regularize)\\b'),
+      L('it', '\\b(?:multa|sanzione|contravvenzione|verbale)(?: stradale)? (?:non pagat[ao]|in sospeso|da pagare|scadut[ao])\\b|\\bpedaggio (?:non pagato|in sospeso|scaduto|da pagare)\\b'),
+      L('de', '\\b(?:bu(?:ß|ss)geld\\w*|strafzettel|verwarnungsgeld|mautgebühr\\w*)\\b[^!?\\n]{0,60}\\b(?:offen\\w*|ausstehend\\w*|unbezahlt\\w*|begleichen|fällig)\\b'),
+      L('nl', '\\b(?:verkeersboete|tolheffing|tolgeld)\\b[^!?\\n]{0,40}\\b(?:openstaand\\w*|onbetaald\\w*|achterstallig\\w*|voldoen|verhoogd)\\b'),
+      L('ar', '(?:مخالف[ةه]|غرام[ةه]) (?:مروري[ةه]|غير مدفوع[ةه]|مستحق[ةه])'),
     ],
     refs: ['https://consumer.ftc.gov/consumer-alerts/2025/07/text-about-overdue-traffic-ticket-probably-scam'],
   }),
@@ -228,6 +240,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     tags: ['reactivate'],
     patterns: [
       L('en', '\\breply\\s+(?:with\\s+)?["\'“]?(?:y|yes|1)["\'”]?(?:\\s|[,.;:)(-])[^!?\\n]{0,60}?\\b(?:re-?open|exit|close|activate)\\b[^!?\\n]{0,40}?\\b(?:message|text|sms|link)\\b'),
+      // 0.1.18: "reply Y to open the payment portal".
+      L('en', '\\breply\\s+(?:with\\s+)?["\'“]?(?:y|yes|1)["\'”]?\\s+(?:to|and) (?:open|access|unlock|get) (?:the |your )?(?:payment |secure |online )?(?:portal|payment page|link)\\b'),
       L('en', '\\b(?:to|and) (?:re-?activate|activate|enable) the link\\b|\\blink (?:is not|isn\'?t) (?:clickable|active)\\b|\\bif the link (?:is not|isn\'?t|cannot be|can\'?t be) (?:clickable|opened|active)\\b[^!?\\n]{0,40}\\breply\\b'),
     ],
     advice: ['advice.msg.dont-click'],
@@ -253,6 +267,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:verify|confirm|recover|restore|reactivate|unlock|update|validate|secure)\\b[^.!?\\n]{0,40}\\b(?:here|below|bellow|via (?:the|this) link|at (?:the|this) link)\\b'),
       L('en', '\\b(?:verify|confirm|recover|restore|reactivate|unlock|update|validate)\\b[^.!?\\n]{0,40}\\b(?:now|immediately|today|asap) ?:'),
       L('en', '\\blog ?in\\b[^.!?]{0,20}\\b(?:via|using|through|at)\\b[^.!?]{0,15}\\blink\\b'),
+      // 0.1.18: "scan the QR code to pay / verify" (quishing by text and letter).
+      L('en', '\\bscan (?:the|this) (?:qr(?: code)?|code)\\b[^.!?\\n]{0,60}\\b(?:pay|verify|confirm|update|log ?in|sign ?in|unlock|reactivate|claim)\\b'),
       L('es', '\\bverifique?(?:se)?\\b[^.!?\\n]{0,25}(?:inmediatamente|ahora|aqu[ií]|en) ?:|\\bact[ií]v[ae]l[ao]\\b[^.!?\\n]{0,30}\\baqu[ií]\\b|\\b(?:ingrese|ingresa|acceda|accede|haga clic|pulse|pincha|entra)\\b[^.!?\\n]{0,20}\\b(?:aqu[ií]|enlace|link)\\b'),
       L('fr', '\\bvia ?:|\\bci-dessous\\b|\\bsuivez le lien\\b|\\bcliquez (?:ici|sur le lien)\\b|\\b(?:connecter|connectez-vous) ici\\b|\\brendez-vous (?:vite )?sur ?:|\\b(?:mettre à jour|mettez à jour|confirmer|confirmez|vérifier|vérifiez|restaurer|régulariser)\\b[^.!?\\n]{0,50}(?:suivant|sur|ici)? ?:'),
       L('de', '\\b(?:unter|über) folgende[nm]? link\\b|\\bklicken sie (?:hier|auf den link)\\b|\\b(?:aktualisieren|verlängern|bestätigen|erneuern|aktivieren|umzustellen|umstellen|aufzuheben|freischalten|entsperren)\\b[^.!?\\n]{0,40}(?:unter|hier|bei)? ?:'),
@@ -273,6 +289,27 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\bfrom (?:the )?[a-z0-9&\' ]{2,30} (?:recruiting|recruitment|hr|hiring|talent) team\\b|\\b(?:impressed|interested) (?:with|in|by) your (?:profile|resume|cv|background)\\b|\\byour (?:resume|cv|profile) (?:was|has been) (?:recommended|shortlisted|selected|referred)\\b'),
     ],
   }),
+  // 0.1.18 (FTC job-scam alerts, 2025): "We have a remote assessor position ... reply YES to learn more".
+  m({
+    id: 'msg.job-role',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Offers a vague remote role',
+    detail: 'The message offers a remote or online role without naming an employer.',
+    tags: ['job-role'],
+    patterns: [L('en', '\\b(?:remote|online|part[- ]time|flexible|work[- ]from[- ]home) (?:assessor|evaluator|reviewer|data annotator|order (?:taker|processor)|app tester|product tester|position|role|assistant|opportunit(?:y|ies))\\b')],
+  }),
+  m({
+    id: 'msg.job-reply',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks you to reply to hear about a job',
+    detail: 'The message asks you to reply "yes" or "interested" to learn more.',
+    tags: ['job-reply'],
+    patterns: [L('en', '\\b(?:if (?:you are|you\'re) interested|interested\\?)[^!?\\n]{0,40}\\b(?:reply|respond|text)\\b|\\b(?:reply|respond|text) (?:with )?["\'“]?(?:yes|interested|y)["\'”]? (?:to|for) (?:learn more|know more|more (?:info|details|information)|details|apply|get started|start)\\b')],
+  }),
   m({
     id: 'msg.daily-pay',
     severity: 'safe',
@@ -282,6 +319,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     detail: 'The message promises a daily pay figure.',
     tags: ['daily-pay'],
     patterns: [
+      // 0.1.18: weekly figures too ("$800-$1,500 per week").
+      L('en', '[$€£₹]\\s?\\d[\\d,]{2,5}(?:\\s?(?:-|to)\\s?[$€£₹]?\\d[\\d,]{2,6})?\\s?(?:per|a|\\/)\\s?week\\b|\\b(?:weekly|daily) (?:pay|salary|income|earnings) of [$€£₹]?\\s?\\d'),
       L('en', '[$€£₹]\\s?\\d{2,4}(?:\\s?(?:-|to)\\s?[$€£₹]?\\d{2,5})?\\s?(?:per|\\/)\\s?day\\b|[$€£₹]\\s?\\d{3,4}(?:\\s?(?:-|to)\\s?[$€£₹]?\\d{3,5})?\\s?a\\s?day\\b|\\b(?:earn|make|get|salary|pay)\\b[^.!?\\n]{0,20}\\b\\d{2,4}(?:\\s?(?:-|to)\\s?\\d{2,5})?\\s?(?:usd|dollars|euros?|pounds|rupees|rs\\.?|inr)\\s?(?:per|a|\\/)\\s?day\\b'),
     ],
   }),
@@ -351,6 +390,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       // 0.1.13 (IMC25 French dev): "vous avez droit à un remboursement", "remplir le formulaire de remboursement".
       L('fr', '\\b(?:vous avez droit [àa] (?:un |au )?|b[ée]n[ée]ficier d[\'’]un |b[ée]n[ée]ficier du )remboursement\\b|\\bformulaire de remboursement\\b|\\bremboursement d[\'’]imp[oô]ts?\\b'),
       L('en', '\\b(?:unclaimed|overdue) (?:tax[- ])?refund\\b|\\b(?:we have|has) issued a payment of\\b'),
+      // 0.1.18: tariff, stimulus and relief "rebates" (FTC alerts, 2025).
+      L('en', '\\b(?:tariff|stimulus|inflation relief) (?:rebate|refund|check|cheque|payment)s?\\b[^!?\\n]{0,60}\\b(?:claim|eligible|pending|approved|unclaimed|apply|recipient)\\b|\\b(?:claim|eligible for|recipient of|unclaimed) (?:your |a |the )?(?:[$€£]\\d[\\d,]{0,6} )?(?:tariff|stimulus|inflation relief) (?:rebate|refund|check|cheque|payment)\\b'),
       L('hi', '(?:आयकर|इनकम टैक्स) (?:रिफंड|वापसी)'),
       // 0.1.9: Dutch "u ontvangt nog een teruggave", Italian INPS payment texts, German.
       L('nl', '\\b(?:belasting)?teruggave\\b|\\bclaim uw compensatie\\b|\\bterugbetaling\\b[^!?\\n]{0,60}\\b(?:bevestig|ontvang|claim|aanvragen)\\b'),
@@ -408,6 +449,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     patterns: [
       L('en', '\\b(?:send|pay|deposit|transfer|buy)\\b(?:[^.!?]|\\.\\d){0,30}\\b(?:bitcoin|btc|usdt|tether|ethereum|crypto(?:currency)?)\\b'),
       L('en', '\\bbitcoin (?:atm|machine|kiosk)\\b'),
+      // 0.1.18: "a small fee in USDT is required".
+      L('en', '\\b(?:fee|payment|deposit|charge)s?\\b[^.!?]{0,20}\\b(?:in|via|with|using) (?:bitcoin|btc|usdt|tether|ethereum|crypto(?:currency)?)\\b'),
       L('en', '\\b(?:crypto|bitcoin|usdt|btc) (?:wallet )?address\\b'),
     ],
     advice: ['advice.msg.no-gift-cards'],
@@ -651,6 +694,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('hi', '\\bgiraftar\\w*\\b'),
       L('en', '\\b(?:parcel|package|courier|sim|number|aadhaar|cnic|account|identity|id card)\\b[^.!?]{0,40}\\b(?:in|under|on|with) your name\\b[^.!?]{0,60}\\b(?:drugs?|narcotics|illegal|contraband|money laundering|passports?|terror\\w*)\\b'),
       L('en', '\\bmoney[- ]laundering (?:case|investigation|charges?)\\b'),
+      // 0.1.18: "you missed jury duty, a warrant has been issued" (US courts' warnings, 2025).
+      L('en', '\\b(?:missed|failed to (?:appear|report) for|failure to (?:appear|report) for) (?:your )?(?:jury (?:duty|service|summons)|court (?:date|appearance|hearing))\\b|\\bbench warrant\\b|\\bwarrant (?:has been |was )?issued\\b'),
       L('id', '\\b(?:surat (?:perintah )?penangkapan|proses hukum|panggilan (?:polisi|pengadilan))\\b'),
       L('ur', '(?:آپ کے خلاف|آپ کے نام)[^.!?۔]{0,40}(?:وارنٹ|ایف آئی آر|مقدمہ|گرفتاری|قانونی کارروائی)'),
       L('ar', '(?:مذكرة (?:توقيف|اعتقال)|إجراء(?:ات)? قانوني(?:ة)?)[^.!?]{0,30}(?:بحقك|ضدك|باسمك)'),
@@ -767,6 +812,21 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('ar', '(?:لسحب|للسحب)[^.!?]{0,50}(?:يجب|عليك)[^.!?]{0,30}(?:دفع|إيداع|ايداع|رسوم|ضريبة)'),
     ],
     advice: ['advice.msg.dont-click'],
+  }),
+  // 0.1.18 (FBI IC3 PSA on fund-recovery scams, 2024-2025): offers to get back money lost to an earlier scam.
+  m({
+    id: 'msg.recovery-scam',
+    severity: 'low',
+    weight: 25,
+    title: 'Offers to get back money you lost',
+    detail: 'The message offers to recover money you lost to a scam or an investment. Real police and regulators do not charge for this, and "recovery agents" who contact you first are usually the same scammers again.',
+    tags: ['recovery'],
+    patterns: [
+      L('en', '\\b(?:recover|retrieve|get back|reclaim|trace)\\b[^.!?\\n]{0,30}\\b(?:your )?(?:lost|stolen|scammed|missing) (?:funds|money|crypto\\w*|bitcoin|assets|investments?|deposits?)\\b'),
+      L('en', '\\bfunds? recovery (?:service|team|agency|department|specialists?|experts?|company|unit)\\b|\\b(?:asset|crypto(?:currency)?|bitcoin) recovery (?:service|team|agency|experts?|specialists?|company)\\b'),
+      L('en', '\\b(?:ic3|fbi|ftc|interpol|europol|sec)\\b[^.!?\\n]{0,60}\\b(?:recover(?:ed|y)? (?:of )?your|refund (?:of )?your|compensat\\w+|restitution)\\b'),
+    ],
+    advice: ['advice.msg.caution'],
   }),
   m({
     id: 'msg.task-scam',
@@ -1009,8 +1069,90 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('de', '\\b(?:rufen sie|ruf|anrufen|kontaktieren sie)\\b[^.!?\\n]{0,40}?\\+?\\d[\\d -]{6,18}\\d'),
       L('it', '\\b(?:chiama|chiami|chiamare|contatta\\w*)\\b[^.!?\\n]{0,40}?\\+?\\d[\\d -]{6,18}\\d'),
       L('pt', '\\b(?:ligue|liga|ligar|me liga)\\b[^.!?\\n]{0,40}?\\+?\\d[\\d -]{6,18}\\d'),
+      // 0.1.18: "(888) 555-0199" and a support label in front of the number ("Billing department: ...").
+      L('en', '\\b(?:call|ring|dial|phone|contact)\\b[^.!?\\n]{0,40}?\\+?\\(\\d{2,4}\\)[\\d -]{6,12}\\d'),
+      L('en', '\\b(?:helpline|hotline|billing (?:department|team|support)|support (?:line|team|number|desk)|customer (?:care|services?|support)|toll[- ]free|assistance)\\b[^.!?\\n]{0,30}?\\+?\\(?\\d[\\d ()-]{6,18}\\d'),
     ],
   }),
+  // 0.1.18 (research review): fake renewal and invoice texts that want a phone call ("Your Norton subscription was
+  // auto-renewed, amount 599.98. If you wish to cancel, call ..."). Silent; only the combination is shown.
+  m({
+    id: 'msg.charge-notice',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Says you were charged',
+    detail: 'The message says a payment, order or renewal was charged to you.',
+    tags: ['charge'],
+    patterns: [
+      L('en', '\\b(?:has been|have been|was|is|will be) (?:successfully |automatically )?(?:charged|debited|deducted|billed|auto[- ]?renewed|renewed)\\b'),
+      L('en', '\\bsubscription\\b[^.!?\\n]{0,40}\\b(?:auto[- ]?renew\\w*|renewed|charged)\\b'),
+      L('en', '\\b(?:order|purchase|invoice|transaction|payment) (?:of|for) [$€£₹]\\s?\\d'),
+    ],
+  }),
+  m({
+    id: 'msg.cancel-dispute',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Offers to cancel or refund a charge',
+    detail: 'The message invites you to cancel, dispute or get a refund for a charge.',
+    tags: ['dispute'],
+    patterns: [
+      L('en', '\\b(?:to cancel|wish to cancel|want to cancel|like to cancel|cancel (?:this|the|your) (?:order|subscription|payment|transaction|renewal|charge)|to dispute|for (?:a )?(?:refund|cancellation)|(?:did not|didn\'?t) (?:make|authori[sz]e|place|order|purchase) (?:this|the|it))\\b'),
+    ],
+  }),
+  // 0.1.18: "Your iCloud storage is full, your photos will be deleted" (FTC and Malwarebytes, 2025).
+  m({
+    id: 'msg.storage-full',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Says your storage is full',
+    detail: 'The message says your cloud or phone storage is full.',
+    tags: ['storage-full'],
+    patterns: [L('en', '\\b(?:storage|cloud|icloud|space|drive)\\b[^.!?\\n]{0,15}\\b(?:is |are |has )?(?:full|exceeded|almost full|run out|limit (?:reached|exceeded))\\b')],
+  }),
+  m({
+    id: 'msg.deletion-threat',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Threatens to delete your files',
+    detail: 'The message says your photos, files or data will be deleted.',
+    tags: ['deletion-threat'],
+    patterns: [L('en', '\\b(?:photos?|videos?|files?|data|pictures|memories|contacts|documents)\\b[^.!?\\n]{0,60}\\b(?:will|would|are going to|may|is going to) be (?:permanently )?(?:deleted|removed|erased|lost|wiped)\\b')],
+  }),
+  // 0.1.18: sextortion e-mails and texts ("I recorded you through your camera ... I will send the video to all your
+  // contacts ... pay in Bitcoin"). FBI IC3 PSA, 2025. Silent parts; the combination is shown.
+  m({
+    id: 'msg.kompromat',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Claims to have compromising material or access',
+    detail: 'The message claims to have recorded you or to control your device or account.',
+    tags: ['kompromat'],
+    patterns: [
+      L('en', '\\b(?:recorded|filmed|captured|video of you|footage of you|webcam|camera)\\b[^\\n]{0,200}\\b(?:porn\\w*|adult (?:sites?|content|videos?)|masturbat\\w*|intimate|naked|nude|explicit)\\b'),
+      L('en', '\\b(?:i|we)\\b[^.!?\\n]{0,15}\\b(?:hacked|infected|gained (?:full |remote )?access to|have (?:full |remote )?access to|took control of|taken control of)\\b[^.!?\\n]{0,30}\\byour (?:device|computer|phone|camera|webcam|e-?mail|accounts?)\\b'),
+    ],
+  }),
+  m({
+    id: 'msg.spread-threat',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Threatens to send something to your contacts',
+    detail: 'The message threatens to send a video or pictures to your contacts, friends or family.',
+    tags: ['spread-threat'],
+    patterns: [L('en', '\\b(?:send|share|forward|distribute|release|leak|upload|post)\\w*\\b[^\\n]{0,80}\\b(?:all )?(?:of )?(?:your )?(?:contacts|friends|family|colleagues|relatives|followers|everyone you know)\\b')],
+  }),
+  // 0.1.18 (research review, Dec 2026)
+  m({ id: 'msg.combo.charge-callback', severity: 'high', weight: 62, title: 'Fake charge with a number to call', detail: 'The message says you were charged for an order or a renewal and tells you to call a number to cancel it or get a refund. The person who answers asks for your card details or to install a "refund" app. Check your account in your bank or shop app yourself.', tags: ['combo'], when: [['charge'], ['callback'], ['dispute', 'account-threat', 'urgency']], advice: ['advice.msg.call-back'] }),
+  m({ id: 'msg.combo.storage-scare', severity: 'medium', weight: 45, title: '"Your storage is full" scare', detail: 'The message says your cloud storage is full and that your photos or files will be deleted unless you act through it. Apple, Google and phone companies show this in your phone\'s settings, not in a text with a link.', tags: ['combo'], when: [['storage-full'], ['deletion-threat', 'link-cta', 'link-unofficial', 'urgency']], advice: ['advice.msg.dont-click'] }),
+  m({ id: 'msg.combo.sextortion', severity: 'high', weight: 70, title: 'Blackmail: "I have a video of you"', detail: 'The message claims to have a compromising video of you or control of your device, and threatens to send it to your contacts or demands payment. This is a mass e-mail sent to millions; there is usually no video. Do not pay and do not reply.', tags: ['combo'], when: [['kompromat'], ['spread-threat', 'crypto-payment', 'gift-card', 'wire']], advice: ['advice.msg.caution'] }),
+  m({ id: 'msg.combo.recovery-fee', severity: 'high', weight: 60, title: 'Offer to get lost money back, for a fee', detail: 'Someone offers to recover money you lost to a scam and asks for a fee, crypto, your bank details or to move to a chat app. "Recovery" services that contact you first are a second scam aimed at earlier victims.', tags: ['combo'], when: [['recovery'], ['advance-fee', 'crypto-payment', 'wire', 'gift-card', 'credential-request', 'money-request', 'move-to-chat', 'callback']], advice: ['advice.msg.caution'] }),
   m({ id: 'msg.combo.threat-callback', severity: 'high', weight: 60, title: 'Account scare plus a number to call', detail: 'The message says your account or card has a problem and asks you to call a number it gives. Scammers answer these calls and ask for your card details or codes.', tags: ['combo'], when: [['account-threat', 'credential-request'], ['callback']], advice: ['advice.msg.call-back'] }),
   m({ id: 'msg.combo.threat-cta', severity: 'medium', weight: 52, title: 'Account scare that sends you to a link', detail: 'The message says your account, card or payment has a problem and tells you to fix it through a link ("verify immediately", "click the link below"). Banks and shops ask you to open their app or website yourself. Do not use the link, even if the address looks right.', tags: ['combo'], when: [['account-threat'], ['link-cta']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.prize-callback', severity: 'high', weight: 60, title: 'Prize or grant plus a number to call', detail: 'The message says you won a prize or were approved for money and asks you to call a number it gives. The person who answers asks for a "fee" or your card and ID details. Real prize draws and aid programmes do not work by text from a private number.', tags: ['combo'], when: [['prize'], ['callback']], advice: ['advice.msg.caution'] }),
@@ -1023,6 +1165,6 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
   // 0.1.15
   m({ id: 'msg.combo.gov-fine-threat', severity: 'medium', weight: 45, title: 'Traffic fine with a threat to your licence', detail: 'The message says you owe a traffic fine and threatens your licence, registration or credit score, or rushes you. This is the script of the fake DMV and toll texts sent by the million. Look up the motor-vehicle office yourself.', tags: ['combo'], when: [['gov-fine'], ['gov-threat', 'urgency']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.reactivate-lure', severity: 'high', weight: 70, title: 'Scam text that asks you to reply to unlock its link', detail: 'The message combines a parcel, toll, fine or account story with a request to reply so that its link starts working. Honest companies never ask this. Do not reply and do not open the link.', tags: ['combo'], when: [['reactivate'], ['delivery', 'toll', 'gov-fine', 'gov-threat', 'account-threat', 'urgency', 'prize', 'tax-refund']], advice: ['advice.msg.dont-click'] }),
-  m({ id: 'msg.combo.recruiter-pay', severity: 'medium', weight: 45, title: 'Recruiter message promising pay per day', detail: 'Someone you do not know says they found your profile and promises a daily pay figure. Task and "part-time job" scams open exactly like this, then ask you to pay to unlock earnings.', tags: ['combo'], when: [['recruiter'], ['daily-pay', 'move-to-chat']], advice: ['advice.msg.caution'] }),
+  m({ id: 'msg.combo.recruiter-pay', severity: 'medium', weight: 45, title: 'Recruiter message promising pay per day', detail: 'Someone you do not know says they found your profile and promises a daily pay figure. Task and "part-time job" scams open exactly like this, then ask you to pay to unlock earnings.', tags: ['combo'], when: [['recruiter', 'job-role'], ['daily-pay', 'move-to-chat', 'job-reply']], advice: ['advice.msg.caution'] }),
   m({ id: 'msg.combo.job-investment', severity: 'high', weight: 60, title: 'Job or investment offer that moves you elsewhere', detail: 'An easy-money job or investment offer that sends you to a chat app, an unknown site or asks for crypto. These "pig butchering" and task scams cost victims billions.', tags: ['combo'], when: [['job-scam', 'investment-scam'], ['move-to-chat', 'link-unofficial', 'crypto-payment']], advice: ['advice.msg.dont-click'] }),
 ];

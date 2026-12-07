@@ -46,6 +46,28 @@ function matchOAuth(host: string, path: string): OAuthEndpoint | undefined {
   return OAUTH_ENDPOINTS.find((e) => host === e.host && e.paths.some((p) => pathMatches(p, path)));
 }
 
+const STATE_EMAIL_RE = /[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,6}\.[a-z]{2,24}/i;
+
+/** An e-mail address in an OAuth "state" value, plain, Base64 or hex encoded (the victim's address for the next page). */
+function isEmailOrEncodedEmail(state: string): boolean {
+  const s = state.slice(0, 400);
+  if (STATE_EMAIL_RE.test(s)) return true;
+  for (const part of s.split(/[^A-Za-z0-9+/=_-]/)) {
+    if (part.length < 12) continue;
+    let decoded = '';
+    if (/^(?:[0-9a-f]{2}){6,}$/i.test(part)) decoded = part.replace(/../g, (h) => String.fromCharCode(parseInt(h, 16)));
+    else {
+      try {
+        decoded = atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '='));
+      } catch {
+        continue;
+      }
+    }
+    if (STATE_EMAIL_RE.test(decoded)) return true;
+  }
+  return false;
+}
+
 /** True when the host is webmail, chat or social media (the link came from a message). */
 function isMessageHost(host: string): boolean {
   const h = host.toLowerCase();
@@ -244,6 +266,21 @@ export function analyzeAuthInternal(input: unknown, ctx: AuthContext): Verdict {
         if (refInfo && !refIsMessage && refInfo.domain && rInfo.domain && refInfo.domain !== rInfo.domain && !providerOwns(provider, refInfo)) {
           b.add('auth.oauth.redirect-unrelated', { params: { referrer: refInfo.domain, host: rInfo.domain } });
         }
+      }
+    }
+    // 0.1.18: "prompt=none" sign-ins happen in the background of the app's own pages. One that arrives in a message or
+    // QR code, asks for an unknown scope or carries an e-mail address in "state" is built to fail and forward the victim.
+    if ((sp.get('prompt') ?? '').toLowerCase() === 'none') {
+      const known = rawScopes.length > 0 && rawScopes.every((s) => /^(?:openid|profile|email|offline_access|https?:\/\/\S+|[a-z][\w-]*(?:[./:][\w-]+)+)$/i.test(s));
+      const state = sp.get('state') ?? '';
+      let why = '';
+      if (refIsMessage || ctx.via === 'qr') why = ctx.via === 'qr' ? 'it came in a QR code' : 'it came in a message';
+      else if (!known) why = 'it asks for no permission or one that does not exist';
+      else if (isEmailOrEncodedEmail(state)) why = 'it carries an e-mail address';
+      const target = redirect ? parseUrlLoose(redirect) : undefined;
+      const tHost = target ? target.url.hostname.toLowerCase() : '';
+      if (why && tHost && !providerOwns(provider, hostInfo(tHost))) {
+        b.add('auth.oauth.silent-redirect', { params: { provider, host: hostInfo(tHost).domain ?? tHost, reasonText: why }, evidence: safeEvidence(redirect ?? '', 200) });
       }
     }
     if (refIsMessage) b.add('auth.oauth.from-message', { params: { ...(fromMessage ? {} : { referrer: refHost }), referrerText: refLabel } });

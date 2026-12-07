@@ -25,6 +25,9 @@ const RULE_FOR: Readonly<Record<Exclude<Category, 'other'>, string>> = {
 };
 const RISKY: ReadonlySet<Category> = new Set(['script', 'executable', 'diskImage', 'android', 'iosProfile', 'macroDoc']);
 const RUNNABLE: ReadonlySet<Category> = new Set(['script', 'executable', 'diskImage', 'android']);
+const WEB_PAGE_EXTS: ReadonlySet<string> = new Set(['svg', 'svgz', 'html', 'htm', 'shtml', 'xhtml', 'xht', 'mht', 'mhtml']);
+/** Voicemail and secure-message lures, and a victim's e-mail address in the name ("VM_Play_0042_jane@corp.example.html"). */
+const WEB_LURE_RE = /(?:^|[^a-z])(?:vm|voice[_ -]?(?:mail|message|note)|play|audio|listen|secure[_ -]?(?:message|doc\w*|file)|encrypted|e-?sign\w*|docu-?sign|shared[_ -]?(?:doc\w*|file))(?![a-z])|[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}\.[a-z]{2,24}/i;
 const PASSWORD_NAME_RE = /(?:^|[^a-z])(?:pass(?:word)?|pwd|pw|senha|contraseña|parol[ae]?|mot de passe|kennwort)\s?[:=_ -]\s?[a-z0-9]{2,}/i;
 
 const EXTENSION_TAIL_RE = /\.[a-z0-9]{2,12}$/i;
@@ -118,6 +121,7 @@ function analyzeDownloadInternal(input: unknown, ctxIn: unknown): Verdict {
   const crack = CRACK_NAME_RE.exec(name);
   if ((runnable || category === 'archive') && crack) b.add('download.crack-keygen', { params: { word: crack[0] } });
   if (category === 'archive' && PASSWORD_NAME_RE.test(name)) b.add('download.password-in-name');
+  const webLure = WEB_PAGE_EXTS.has(ext) ? (LURE_NAME_RE.exec(name)?.[0] ?? WEB_LURE_RE.exec(name)?.[0]) : undefined;
 
   const url = typeof ctx.url === 'string' ? ctx.url : '';
   const parsed = url ? parseUrlLoose(url) : undefined;
@@ -126,6 +130,9 @@ function analyzeDownloadInternal(input: unknown, ctxIn: unknown): Verdict {
     b.meta['host'] = host;
     if ((parsed.scheme === 'data' || parsed.scheme === 'blob') && (risky || category === 'archive')) {
       b.add('download.smuggled', { params: { scheme: parsed.scheme } });
+    }
+    if (webLure !== undefined && (parsed.scheme === 'data' || parsed.scheme === 'blob')) {
+      b.add('download.web-page-lure', { severity: 'high', params: { ext, word: webLure } });
     }
     if (parsed.scheme === 'http' && runnable && !hostInfo(host).isPrivateIp) b.add('download.insecure');
     const platform = host ? platformOf(host, parsed.url.pathname) : undefined;
@@ -142,6 +149,8 @@ function analyzeDownloadInternal(input: unknown, ctxIn: unknown): Verdict {
       });
     }
   }
+
+  if (webLure !== undefined && !b.has('download.web-page-lure')) b.add('download.web-page-lure', { params: { ext, word: webLure } });
 
   if (runnable) {
     const sources = [url, ctx.pageUrl, ctx.referrer].map((u) => (typeof u === 'string' ? domainOf(u) : undefined));
