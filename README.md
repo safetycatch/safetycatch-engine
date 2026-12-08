@@ -10,7 +10,15 @@ It is a pure TypeScript library with one small runtime dependency. The same buil
 
 ## Install
 
-The suite consumes the engine from a sibling folder:
+**From the download** (Node.js 22.18 or newer). Each release on the [releases page](https://github.com/safetycatch/safetycatch-engine/releases/latest) has the engine as an npm package:
+
+```bash
+npm install https://github.com/safetycatch/safetycatch-engine/releases/download/v0.1.19/safetycatch-engine-0.1.19.tgz      # in your project
+npm install -g https://github.com/safetycatch/safetycatch-engine/releases/download/v0.1.19/safetycatch-engine-0.1.19.tgz   # the "safetycatch" command
+safetycatch url "https://paypa1.com/login"
+```
+
+**Inside the SafetyCatch workspace**, the suite consumes the engine from a sibling folder:
 
 ```bash
 cd safetycatch-engine

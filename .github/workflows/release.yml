@@ -1,0 +1,93 @@
+# Makes a GitHub release with the engine as an npm package (.tgz) for a version
+# tag ("v0.1.19"): when the tag is pushed, or by hand for a tag that already
+# exists (Actions -> Release -> Run workflow). Built from the tagged source after
+# the full check, installed and started once before it is published.
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to release, for example v0.1.19'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the release and attach the files
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: The tag must match the version in package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$TAG" ]; then
+            echo "Tag $TAG does not match package.json version $version" >&2
+            exit 1
+          fi
+      - name: Check and build
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm audit --prod
+          pnpm run check
+      - name: Pack, then install it like a user and start the command
+        run: |
+          mkdir release
+          npm pack --pack-destination release --loglevel warn
+          npm install --global --prefix "$RUNNER_TEMP/try" --no-audit --no-fund release/*.tgz
+          said="$("$RUNNER_TEMP/try/bin/safetycatch" --version)"
+          version="$(node -p "require('./package.json').version")"
+          if [ "$said" != "$version" ]; then
+            echo "safetycatch --version printed '$said', expected $version" >&2
+            exit 1
+          fi
+          "$RUNNER_TEMP/try/bin/safetycatch" url "https://paypa1.com/login" || [ $? -eq 2 ]
+      - name: Checksum and release notes
+        run: |
+          cd release
+          sha256sum *.tgz > SHA256SUMS.txt
+          file="$(ls *.tgz)"
+          {
+            echo "The shared detection rules of SafetyCatch, as an npm package. Needs [Node.js](https://nodejs.org/) 22.18 or newer."
+            echo
+            echo "**Command-line tool** (one command, in a terminal or PowerShell):"
+            echo
+            echo '```'
+            echo "npm install -g https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${file}"
+            echo 'safetycatch url "https://paypa1.com/login"'
+            echo '```'
+            echo
+            echo "**In your own project:** \`npm install https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${file}\`, then \`import { analyzeMessage } from 'safetycatch-engine'\`."
+            echo
+            echo "Details: [README](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/README.md). What changed: [CHANGELOG](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/CHANGELOG.md)."
+            echo
+            echo "Built by GitHub Actions from commit $(git rev-parse HEAD). SHA-256:"
+            echo
+            echo '```'
+            cat SHA256SUMS.txt
+            echo '```'
+          } > RELEASE_NOTES.md
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" release/*.tgz release/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "safetycatch-engine ${TAG#v}" \
+            --notes-file release/RELEASE_NOTES.md \
+            --verify-tag
