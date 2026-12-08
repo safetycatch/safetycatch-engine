@@ -49,7 +49,7 @@ jobs:
         run: |
           mkdir release
           npm pack --pack-destination release --loglevel warn
-          npm install --global --prefix "$RUNNER_TEMP/try" --no-audit --no-fund release/*.tgz
+          npm install --global --prefix "$RUNNER_TEMP/try" --no-audit --no-fund ./release/*.tgz
           said="$("$RUNNER_TEMP/try/bin/safetycatch" --version)"
           version="$(node -p "require('./package.json').version")"
           if [ "$said" != "$version" ]; then
