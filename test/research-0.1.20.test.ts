@@ -18,7 +18,7 @@ describe('0.1.20 eSIM activation codes', () => {
     const f = v.findings.find((x) => x.ruleId === 'qr.esim-activation');
     assert.ok(f, ids(v).join());
     assert.equal(f.severity, 'medium');
-    assert.equal(v.meta['type'], 'esim');
+    assert.equal(v.meta?.['type'], 'esim');
     assert.match(f.detail, /smdp\.example\.invalid/);
     assert.ok(!JSON.stringify(v).includes('K2-ABCDE'), 'the matching id must not be echoed');
   });
