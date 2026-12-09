@@ -4,6 +4,41 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.23] - 2026-12-10
+
+Fifth research review: scam texts reported from August to December 2026 (fake "duplicate charge" alerts, fake INPS and app IO updates that install the Mirax banking trojan, Dutch pension and iDEAL-to-Wero texts, the I4C "boss scam" zip files, "pay one cent to verify", parcel-reshipping jobs), Microsoft's 8 December ClickFix report and the Mini Shai-Hulud worm (AI-agent settings), and Check Point's 4 December report on cheat pages that install cookie-stealing extensions. Tuned on the dev half only, then frozen; test, held-out and PhreshPhish test run once (BENCHMARKS.md).
+
+### Added: scam texts
+
+- **Fake official app from a link** (`msg.combo.app-download-lure`, high): "download / update the app" with a link that is not an app store, in a message about a fine, tax refund, benefit agency (INPS, INSS, UWV, DigiD, HMRC, …) or account problem. New silent signals `msg.app-download` (seven languages) and `msg.gov-agency`.
+- **Zip or program file sent as an official notice** (`msg.combo.archive-lure`, high): a `.zip`, `.rar`, `.7z`, disk image or Windows program or script file named in a message together with a bank or tax notice, "statement of account", fine or account problem ("RBI.zip", "Statement of Account.zip"). New silent signal `msg.archive-attachment`; `.js` is left out on purpose ("next.js").
+- **"Pay one cent to verify"** (`msg.combo.cent-verification`, medium) with an unofficial link or an account scare (Dutch pharmacy and bank texts that lead to a fake bank call).
+- **Parcel-reshipping jobs** (`msg.combo.parcel-reship-job`, medium): "someone to receive parcels at home", "$25 per package" together with a vague remote role.
+- Titles and explanations of the four new warnings translated in all seven languages.
+
+### Changed: scam texts
+
+- **Fake "duplicate charge" alerts** are now high through `msg.combo.charge-callback`: "pending / duplicate charge", "a charge of $…" and "will auto-approve" count as a charge; "35-MINUTE DEADLINE", "will auto-approve in 35 minutes" and "this is your only warning" count as pressure. Minutes count only next to a deadline word ("your driver arrives in 5 minutes" stays quiet).
+- **Pension and benefit threats** count as an account scare (`msg.account-threat`): "your benefit payments will be suspended", Dutch "anders ontvangt u uw pensioen niet meer", "vul uw gegevens aan", Portuguese "benefício suspenso", "prova de vida".
+- **iDEAL becoming Wero**: "iDEAL is bijgewerkt naar Wero", "activeer / verifieer Wero" (Dutch and German) and "toegang behouden" count as an account scare, so with an unofficial link they are high. A bank's own "activate Wero in the app" message with a link to the bank stays low.
+
+### Added: pasted commands
+
+- **AI coding agent pointed at another settings file** (`cmd.ai-agent-config-redirect`, low on its own): `OPENCODE_CONFIG`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GEMINI_CLI_HOME`. It carries the `ai-agent` tag, so with a download or a hidden window it is high (`cmd.combo.ai-agent-remote`).
+- **Command that writes into an AI agent's settings** (`cmd.ai-agent-config-write`, medium): writing, copying or downloading into `.claude/settings.json`, `.claude/hooks/`, `.gemini/settings.json`, `.codex/config.toml`, `.cursor/mcp.json`, `.cursor/rules/`, OpenCode config and plugins, `.vscode/tasks.json` / `mcp.json`, `claude_desktop_config.json`. Downloading straight into one of them is high.
+
+### Added: pages
+
+- **Cheat or "fix" page that walks you through adding an extension in Developer mode** (`page.combo.extension-sideload-lure`, high), with the silent signals `page.extension-sideload` and `page.cheat-lure`. The same steps on a developer README stay quiet.
+
+### Not added
+
+- "passkey" as a sign-in word in host names: on the PhreshPhish train split it caught no extra phishing link and added a false alarm, so it was dropped.
+
+### Tests
+
+- `test/research-0.1.23.test.ts` and rule-registry cases for the 14 new rules. Golden outputs: only the new inputs were added.
+
 ## [0.1.22] - 2026-12-10
 
 Closes the gap left open in 0.1.21: fake government agents who leave a number to call. Tuned on the dev half only (no count changed there), then frozen; test, held-out and PhreshPhish test run once (BENCHMARKS.md).

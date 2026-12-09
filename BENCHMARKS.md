@@ -4,6 +4,19 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.23 (2026-12-10): a fifth research review
+
+Fourteen new rules and wider patterns (CHANGELOG): fake official-app updates, zip files named like official notices, "pay one cent to verify", parcel-reshipping jobs, "duplicate charge" alerts, pension and benefit threats, the iDEAL-to-Wero switch, commands that redirect or write AI-agent settings, and cheat pages that side-load browser extensions. Tuned on the dev half (and the PhreshPhish train split for one link change that was then dropped), frozen at commit `72713c7` (`src/` SHA-256 `34449b95…391f`), then test, held-out and PhreshPhish test run once.
+
+| | 0.1.22 | 0.1.23 |
+|---|---:|---:|
+| Every count on the dev, test and held-out halves and PhreshPhish test | | unchanged |
+
+- **No new false alarm** on any honest set. Two changes were made on the way because of false alarms: "expires in N minutes" was taken out of the new pressure pattern (an honest one-time-code text in the regression set matched it), and "passkey" was not added as a sign-in word in host names (on the PhreshPhish train split it caught no extra phishing link and added a false alarm).
+- **No measured gain.** None of the public sets has these scams: IMC25 masks links and numbers, and the sets were collected before them. The evidence is `test/research-0.1.23.test.ts` and the rule cases, which include honest look-alikes that must stay quiet.
+
+Raw numbers: `bench/results/test-0.1.23.json`, `holdout-0.1.23.json`, `phreshphish-0.1.23.json`.
+
 ## 0.1.22 (2026-12-10): fake agents who leave a number to call
 
 One new combination, `msg.combo.authority-callback` (CHANGELOG): a police or government threat together with a number to call. Also tldts 7.6.4. Tuned on the dev half, frozen at commit `d25c841` (`src/` SHA-256 `c989777d…f049`), then test, held-out and PhreshPhish test run once.
