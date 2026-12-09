@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       tldts:
-        specifier: 7.6.1
-        version: 7.6.1
+        specifier: 7.6.4
+        version: 7.6.4
     devDependencies:
       '@types/node':
         specifier: 24.19.4
@@ -19,8 +19,8 @@ importers:
         specifier: 0.28.2
         version: 0.28.2
       hyparquet:
-        specifier: 1.33.2
-        version: 1.33.2
+        specifier: 1.34.0
+        version: 1.34.0
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -311,14 +311,14 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  hyparquet@1.33.2:
-    resolution: {integrity: sha512-ShBSTCzDKG+ruyf2LpZ8DkNjYSmMA/VoBiFBQKi3lpQbste0NFGQfrAobgtnqLA+k+WU9dnXYM0wtIxmuid5Cg==}
+  hyparquet@1.34.0:
+    resolution: {integrity: sha512-2LZjPgPbv4/rsqbGbhOzFKDSwM2SnvV9gBF99tmTU60wAp51vgq4V2tuUJvFFtUGp4z7zTVctX1i/Cw/2OsJaw==}
 
   tldts-core@7.6.6:
     resolution: {integrity: sha512-WcgEuYSUY9eVtmGxUBFaKiTsjagUcZnyJJQMcP8db+s4jVItviIr6xScEoXHYrncORvePkWp+1r2jINTAJ/v4g==}
 
-  tldts@7.6.1:
-    resolution: {integrity: sha512-+q5zzJwjNwBPQV30jnqIaQMeZ/nQfc790uMq1vDj3kCGKNfokh+HYfwtd1d80OdSPNVS+mHV8vMd+yDtlK/+mQ==}
+  tldts@7.6.4:
+    resolution: {integrity: sha512-wp+ZdvQyov404xynNcjbXoJyeGM28W/aCwMmry/rJ+Y0SsObukJYkWwuxWGbNpIjeqMaEbNUtXPNtPPfI5cTFA==}
     hasBin: true
 
   typescript@7.0.2:
@@ -502,11 +502,11 @@ snapshots:
       '@esbuild/win32-ia32': 0.28.2
       '@esbuild/win32-x64': 0.28.2
 
-  hyparquet@1.33.2: {}
+  hyparquet@1.34.0: {}
 
   tldts-core@7.6.6: {}
 
-  tldts@7.6.1:
+  tldts@7.6.4:
     dependencies:
       tldts-core: 7.6.6
 

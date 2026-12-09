@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- tldts 7.6.1 → 7.6.4 (newer public-suffix list, used to find the registered domain of a link). hyparquet 1.33.2 → 1.34.0 for the benchmark. actions/setup-node 7.1.0 → 7.2.0 in CI and release (pinned by commit, checked against the v7.2.0 tag). All tests, golden outputs and every dev-split benchmark count unchanged.
+
 ## [0.1.21] - 2026-12-10
 
 Fourth research review, mostly from Microsoft's ClickFix report of 8 December 2026 (a fake CAPTCHA that installs a cookie-stealing "PDF Viewer" extension and sets up the OpenCode AI agent to run unattended), PhishEye's EtherHiding report (June 2026) and the late-2026 fake-FTC-agent and "fraud recovery" warnings. Tuned on the dev half only, then frozen; test, held-out and PhreshPhish test run once (BENCHMARKS.md).
