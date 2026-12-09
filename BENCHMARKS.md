@@ -4,6 +4,19 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.20 (2026-12-09): a third research review
+
+Eight new rules from 2025-2026 reports (CHANGELOG): a fake support number inside a real brand's page, eSIM activation QR codes, fake developer interviews that ask you to run code, hotel-booking card checks, "I reported your account by mistake", "upgrade to eSIM" lures, and global Git hooks. Checked on the dev half and the PhreshPhish train split, frozen after a full dev run, then test, held-out and PhreshPhish test run once.
+
+| | 0.1.19 | 0.1.20 |
+|---|---:|---:|
+| Every count on the dev, test and held-out halves, PhreshPhish train and test | | unchanged |
+
+- **No count moved in any split**, so the new rules caused no new false alarm on the honest sets (276,729 honest PhreshPhish train links, 91,260 test links, and the honest messages and commands of every set).
+- **None of the new rules is measured by these numbers either.** The public sets were collected before these scams were common or do not contain their shape (IMC25 removed links and numbers from its texts; no public set has eSIM codes, links to brand search pages with phone numbers, or interview messages). The evidence for them is `test/research-0.1.20.test.ts` (41 cases written for the test, including honest inputs that must stay quiet).
+
+Raw numbers: `bench/results/test-0.1.20.json`, `holdout-0.1.20.json`, `phreshphish-0.1.20.json`.
+
 ## 0.1.19 (2026-12-07): decoder tricks and the 0.1.18 scams in more languages
 
 The command decoder undoes PowerShell `.Replace()` / `-join` strings and cmd or PowerShell variables; the charge, storage, sextortion and recovery scams got patterns in ten more languages (CHANGELOG). Tuned on the dev half only, frozen after a full dev run, then test and held-out run once.
