@@ -470,6 +470,13 @@ export const RULE_CASES: Record<string, RuleCase> = {
     ],
   },
   'msg.callback-number': { pos: ['please call customer care on +1 555 555 0100', 'to activate call 555-555-0100 now'], neg: ['call me when you are free', 'your code is 55555501'] },
+  'msg.combo.authority-callback': {
+    pos: [
+      'This is Agent Miller from the Federal Trade Commission. Your phone number has been linked to fraudulent activity overseas. Call us back at 202-555-0143.',
+      'A warrant has been issued for your arrest. Call 555-555-0100 immediately to resolve this.',
+    ],
+    neg: ['Call 555-555-0100 to book your appointment.', 'Your phone number has been linked to fraudulent activity overseas.'],
+  },
   'msg.combo.threat-callback': {
     pos: ['Dear customer, your ATM card has been de-activated. To activate call customer care +1 555 555 0100 now.', 'Your account has been suspended. Call 555-555-0100 to restore access.'],
     neg: ['Your account settings were saved. Call 555-555-0100 if you have questions.', 'Your account has been suspended'],

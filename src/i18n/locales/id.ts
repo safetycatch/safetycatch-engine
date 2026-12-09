@@ -111,6 +111,8 @@ export const id: Catalog = {
   'msg.combo.family-impersonation.detail': 'Seseorang mengaku sebagai anggota keluarga dengan nomor baru dan meminta bantuan atau uang. Telepon kerabat Anda di nomor lamanya sebelum melakukan apa pun.',
   'msg.combo.threat-callback.title': 'Peringatan soal akun ditambah nomor yang harus dihubungi',
   'msg.combo.threat-callback.detail': 'Pesan ini mengatakan akun atau kartu Anda bermasalah dan meminta Anda menelepon nomor yang diberikannya. Penipu menjawab panggilan itu lalu meminta data kartu atau kode Anda.',
+  'msg.combo.authority-callback.title': "Ancaman polisi atau pemerintah ditambah nomor yang harus dihubungi",
+  'msg.combo.authority-callback.detail': "Pesan ini mengatakan polisi, pengadilan, atau instansi pemerintah sedang mencari Anda, atau nomor atau identitas Anda terkait kejahatan, lalu meminta Anda menelepon nomor yang diberikannya. Instansi asli tidak mengancam lewat SMS. Orang yang menjawab akan meminta uang, kartu hadiah, atau data identitas Anda. Cari sendiri nomor resmi instansinya.",
   'msg.otp-request.title': 'Meminta Anda membagikan kode sekali pakai',
   'msg.otp-request.detail': 'Pesan ini meminta Anda mengirim atau membacakan kode verifikasi. Kode itu adalah kunci akun Anda; tidak ada perusahaan atau teman sungguhan yang membutuhkannya.',
   'msg.gift-card.title': 'Meminta pembayaran dengan kartu hadiah',

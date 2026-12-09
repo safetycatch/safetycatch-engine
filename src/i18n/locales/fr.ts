@@ -111,6 +111,8 @@ export const fr: Catalog = {
   'msg.combo.family-impersonation.detail': 'Quelqu’un prétend être un membre de votre famille avec un nouveau numéro et demande de l’aide ou de l’argent. Appelez votre proche sur son ancien numéro avant de faire quoi que ce soit.',
   'msg.combo.threat-callback.title': 'Alerte sur votre compte et numéro à appeler',
   'msg.combo.threat-callback.detail': 'Le message affirme que votre compte ou votre carte a un problème et vous demande d’appeler un numéro qu’il fournit. Les escrocs répondent à ces appels et demandent vos données de carte ou vos codes.',
+  'msg.combo.authority-callback.title': "Menace de police ou d’administration et numéro à appeler",
+  'msg.combo.authority-callback.detail': "Le message affirme que la police, un tribunal ou une administration vous poursuit, ou que votre numéro ou votre pièce d’identité est lié à un délit, et vous demande d’appeler un numéro qu’il fournit. Les vraies administrations ne menacent pas par SMS. La personne qui répond demande de l’argent, des cartes cadeaux ou vos données d’identité. Cherchez vous-même le numéro de l’administration.",
   'msg.otp-request.title': 'Vous demande de partager un code à usage unique',
   'msg.otp-request.detail': 'Le message vous demande d’envoyer ou de lire un code de vérification. Ce code est la clé de votre compte ; aucune vraie entreprise ni aucun ami n’en a besoin.',
   'msg.gift-card.title': 'Demande un paiement en cartes cadeaux',

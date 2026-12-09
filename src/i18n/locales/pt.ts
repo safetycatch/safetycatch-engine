@@ -111,6 +111,8 @@ export const pt: Catalog = {
   'msg.combo.family-impersonation.detail': 'Alguém diz ser da sua família com um número novo e pede ajuda ou dinheiro. Ligue para o número antigo do seu parente antes de fazer qualquer coisa.',
   'msg.combo.threat-callback.title': 'Alerta sobre a sua conta mais um número para ligar',
   'msg.combo.threat-callback.detail': 'A mensagem diz que a sua conta ou cartão tem um problema e pede que ligue para um número que ela mesma indica. Os golpistas atendem essas chamadas e pedem os dados do cartão ou os seus códigos.',
+  'msg.combo.authority-callback.title': "Ameaça da polícia ou do governo mais um número para ligar",
+  'msg.combo.authority-callback.detail': "A mensagem diz que a polícia, um tribunal ou um órgão do governo está atrás de você, ou que o seu número ou documento está ligado a um crime, e pede que ligue para um número que ela mesma indica. Órgãos de verdade não fazem ameaças por mensagem. Quem atende pede dinheiro, cartões-presente ou os dados do seu documento. Procure você mesmo o número do órgão.",
   'msg.otp-request.title': 'Pede que você compartilhe um código de uso único',
   'msg.otp-request.detail': 'A mensagem pede que você envie ou leia um código de verificação. Esse código é a chave da sua conta; nenhuma empresa ou amigo de verdade precisa dele.',
   'msg.gift-card.title': 'Pede pagamento em cartões-presente',
