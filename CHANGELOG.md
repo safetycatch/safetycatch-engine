@@ -19,7 +19,7 @@ Fourth research review, mostly from Microsoft's ClickFix report of 8 December 20
 
 ### Changed: scam texts
 
-- **Fake government agents**: "your phone number / SSN / name has been linked to fraud, money laundering or an investigation" now counts as a police-style threat (`msg.authority-threat`), so the fake-FTC-agent texts are medium, and high with a number to call.
+- **Fake government agents**: "your phone number / SSN / name has been linked to fraud, money laundering or an investigation" now counts as a police-style threat (`msg.authority-threat`), so the fake-FTC-agent texts are medium. They stay medium when they only add a number to call ("call us back at …" is not yet one of the call-back phrases); that gap is left for the next release, because these rules were frozen before it was found.
 - **Fraud-recovery offers**: "return / refund / release your lost funds" and "Fraud Recovery Unit / Victim Compensation Office" count as a recovery offer, and "for a small processing fee" next to such an offer counts as an upfront fee, so the pair is the high `msg.combo.recovery-fee`.
 
 ### Tests
