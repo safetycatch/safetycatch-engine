@@ -29,6 +29,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:urgent(?:ly)?|immediately|right away|asap|within (?:1|2|12|24|48|72) (?:hours?|hrs?)|in the next (?:\\d{1,2}) hours|final (?:notice|warning|reminder)|last (?:warning|chance|notice|reminder)|act now|expires? (?:today|tonight)|today only|before midnight|time[- ]sensitive)\\b'),
       // 0.1.18: "all you have is 48 hours" (sextortion and fine texts).
       L('en', '\\b(?:you have|all you have is|you\'ve got|you get) (?:only )?(?:\\d{1,2}|twenty[- ]four|forty[- ]eight|seventy[- ]two) (?:hours|hrs)\\b'),
+      // 0.1.23 (fake "duplicate Apple Pay charge" texts, Aug-Nov 2026): "35-MINUTE DEADLINE", "will auto-approve in 35
+      // minutes", "this is your only warning". Minutes only next to a deadline word: "your driver arrives in 5 minutes" stays out.
+      L('en', '\\b\\d{1,3}[- ]minute (?:deadline|window|limit)\\b|\\b(?:deadline|auto[- ]?approves?|will be (?:approved|processed|charged|blocked|suspended|completed))\\b[^.!?\\n]{0,20}\\bin (?:\\d{1,3}|fifteen|thirty) (?:minutes|mins)\\b|\\bthis is your only (?:warning|notice)\\b'),
       L('es', '\\b(?:urgente|inmediatamente|de inmediato|en las próximas 24 horas|último aviso|aviso final)\\b'),
       L('pt', '\\b(?:urgente|imediatamente|nas próximas 24 horas|último aviso|aviso final)\\b'),
       L('fr', '\\b(?:urgent|immédiatement|dans les 24 heures|dernier avertissement|dernier rappel)\\b'),
@@ -67,6 +70,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:documents?|kyc|e-?kyc|pan(?: ?card)?|aadhaa?r)\\b[^.!?]{0,30}\\b(?:verification|update)\\b[^.!?]{0,25}\\b(?:pending|required|incomplete|expired)\\b'),
       L('en', '\\b(?:a\\/c|a-c|acct|k ?y ?c|s\\.?i\\.?m|documents?)\\b[^.!?]{0,40}\\b(?:suspended|deactivated?|dactivated?|expired|blocked|on hold|pending|panding)\\b'),
       L('en', '\\b(?:needs? to be (?:updated|verified)|re-?verify your|complete your verification|verify (?:yourself|here)|required to verify)\\b'),
+      // 0.1.23 (pension and benefit texts, Nov 2026): "your benefit payments will be suspended unless you verify".
+      L('en', '\\b(?:pension|benefits?|benefit payments?|allowance|social security (?:payments?|benefits?))\\b[^.!?]{0,50}\\b(?:will (?:be )?(?:stopped|suspended|cancell?ed|withheld|paused|stop)|(?:has been|have been|was|were) (?:stopped|suspended|withheld|paused))\\b'),
       L('es', '\\bsi no (?:ha sido usted|has sido t[uú]|fuiste t[uú]|fue usted|reconoces?|realizaste|ha realizado|lo ha autorizado)\\b'),
       L('es', '\\b(?:acceso|intento de acceso|inicio de sesi[oó]n|cargo|pre-cargo|actividad|movimiento|compra|transferencia)\\b[^.!?]{0,25}\\b(?:sospechos[oa]|no autorizad[oa]|inusual|retenid[oa])\\b|\\bhemos retenido una transferencia\\b'),
       L('es', '\\b(?:cuenta|tarjeta|banca online|banca digital|acceso)\\b[^.!?]{0,50}\\b(?:suspendid[oa]|bloquead[oa]|desactivad[oa]|restringid[oa]|limitad[oa]|inhabilitad[oa])\\b'),
@@ -107,11 +112,16 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('nl', '\\bvoorkom(?:en)?\\b[^.!?]{0,30}\\b(?:blokkades?|afsluiting|beperking|serviceonderbreking)\\b|\\bblokkades? (?:te )?voorkomen\\b|\\bquarantaine ?zone\\b|\\bquarantrainezone\\b|\\bin beperking\\b'),
       L('nl', '\\b(?:rekening|account|toegang|abonnement|app|digid|authenticatie|registratie|omgeving|card|diensten)\\b[^!?\\n]{0,50}\\b(?:geblokkeerd|opgeschort|beperkt|gedeactiveerd|verloopt|verlopen|vervalt|vervallen|stopzetten)\\b'),
       L('nl', '\\b(?:verdachte|vreemde|ongebruikelijke) (?:inlogpoging|activiteit(?:en)?|transactie)\\b|\\b(?:gegevens|registratie) bijwerken\\b|\\bverleng uw toegang\\b|\\bopnieuw (?:te )?(?:worden geverifieerd|verifi[eë]ren|activeren)\\b'),
+      // 0.1.23: "vul uw gegevens aan ... anders ontvangt u uw pensioen niet meer" (Mijn Pensioen texts, Nov 2026) and the
+      // iDEAL-to-Wero switch ("iDEAL is bijgewerkt naar Wero, verifieer om toegang te behouden").
+      L('nl', '\\b(?:pensioen|uitkering|toeslag(?:en)?|aow)\\b[^!?\\n]{0,60}\\b(?:niet meer|stopgezet|stopt|gestopt|opgeschort|ingetrokken)\\b|\\bvul (?:uw|je) gegevens aan\\b|\\bgegevens aanvullen\\b|\\btoegang (?:te )?behouden\\b'),
+      L('nl', '\\bideal\\b[^!?\\n]{0,40}\\bwero\\b|\\b(?:activeer|activeren|verifieer|verifi[eë]ren|koppel|koppelen)\\b[^!?\\n]{0,20}\\bwero\\b|\\bwero\\b[^!?\\n]{0,30}\\b(?:activeren|verifi[eë]ren|koppelen)\\b'),
       L('nl', '\\bvraag\\b[^!?\\n]{0,40}\\b(?:betaalpas|betalpas|bankpas|pas|digipas|bankkaart|betaalproducten|simkaart|sim-kaart)\\b[^!?\\n]{0,40}\\baan\\b|\\b(?:nieuwe|vernieuwde|vervangende) (?:rabobank )?(?:betaalpas|betalpas|betaalspas|bankpas|digipas|bankkaart)\\b|\\bverouderde? (?:betaalpas|betaalproduct|versleuteling|kaartlezer)\\b'),
       L('nl', '\\bblokkades?\\b|\\bblokkering\\b|\\bdeblokke(?:er|ren)\\b|\\btijdelijk onderbroken\\b|\\bverifieer (?:direct |nu )?uw\\b|\\b(?:onbekende|ongebruikelijke) (?:inlogpoging|locatie)\\b|\\bvan uw rekening af(?:geschreven| te schrijven)\\b|\\b(?:identificatie|organisatiegegevens)\\b[^!?\\n]{0,30}\\b(?:vervalt|vervallen)\\b'),
       // German: "Ihr pushTAN-Verfahren läuft am ... ab", "Konto wurde eingeschränkt", "Zahlung wurde abgelehnt".
       L('de', '\\b(?:konto|karte|zugang|zugriff|account|abonnement|vertrag|legitimation|registrierung|verfahren|app)\\b[^!?\\n]{0,50}\\b(?:gesperrt|eingeschränkt|eingefroren|gekündigt|abgelaufen|deaktiviert|endet am|läuft (?:am |bald |heute )?[^!?\\n]{0,24}\\bab)\\b'),
       L('de', '(?:pushtan|phototan|securego|best ?sign)[^!?\\n]{0,80}(?:läuft|endet|aktualisier|umstell|umzustellen|erneuer|verlänger|aktivier|\\bum\\b)|\\bauf pushtan\\b'),
+      L('de', '\\bwero\\b[^!?\\n]{0,30}\\b(?:aktivier\\w*|freischalt\\w*|verifizier\\w*)|\\b(?:aktivier|freischalt|verifizier)\\w*\\b[^!?\\n]{0,20}\\bwero\\b'),
       L('de', '\\b(?:ungewöhnliche|verdächtige|unregelmäßige|unbefugte) (?:aktivität(?:en)?|anmeldung|zugriffe?|transaktion)\\b|\\b(?:zahlung|lastschrift|abbuchung)\\b[^.!?]{0,30}\\b(?:abgelehnt|fehlgeschlagen)\\b'),
       L('de', '\\b(?:aktualisieren|bestätigen|verifizieren|verlängern) sie ihre (?:daten|zahlungsinformationen|zahlungsdaten|identität|angaben|legitimation)\\b|\\b(?:persönlichen )?daten aktualisieren\\b|\\berneut (?:verifizieren|aktivieren)\\b|\\bum eine sperr\\w+ zu (?:vermeiden|umgehen)\\b|\\bkontoinformationen\\b[^.!?]{0,20}\\baktualisieren\\b|\\baktualisieren sie ihre kontoinformationen\\b'),
       // Italian: "risulta un'anomalia sul suo conto", "per evitare il blocco", "se non sei tu".
@@ -123,6 +133,7 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       // Portuguese (Brazil and Portugal, usually typed without accents): "evite o bloqueio", "atualizacao cadastral pendente".
       L('pt', '\\b(?:conta|cart[aã]o|acesso|utilizador|pin|senhas?|assinatura eletr[oô]nica)\\b[^.!?]{0,50}\\b(?:bloquead[oa]s?|suspens[oa]s?|desa[c]?tivad[oa]s?|expirad[oa]|expirou|cancelad[oa])\\b'),
       L('pt', '\\bevit[ea]r?\\b[^.!?]{0,12}\\b(?:bloqueio|suspens[aã]o|cancelamento|multa|corte)\\b|\\batualiza[cç][aã]o cadastral\\b|\\batualiz\\w+ (?:agora )?(?:mesmo )?(?:os )?(?:seus |sua |seu )?(?:dados|cadastro)\\b|\\bregulariz\\w+'),
+      L('pt', '\\bbenef[ií]cio\\b[^.!?]{0,40}\\b(?:ser[aá] |foi |est[aá] )?(?:suspenso|cortado|bloqueado|cancelado)\\b|\\bprova de vida\\b'),
       L('pt', '\\bcompra\\b[^!?\\n]{0,40}\\baprovada\\b[^!?\\n]{0,40}\\b(?:reconhe[cç]a|ligue|cancel\\w+)\\b|\\bse n[aã]o (?:foi voc[eê]|reconhec\\w+)\\b|\\b(?:compra|transa[cç][aã]o) suspeita\\b'),
       // Arabic: the verb can come before the account ("تم ايقاف حسابك"), "محظورة", "لعدم التحديث".
       L('ar', '(?:ايقاف|إيقاف|حظر|تعليق|تجميد|قفل)[^.!?]{0,20}(?:حساب|بطاق)|(?:حساب|بطاق)[^.!?]{0,40}(?:محظور|موقوف|مجمد)|لعدم التحديث|للتحديث الفوري'),
@@ -1054,6 +1065,75 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('hi', '\\bshaadi (?:ka )?(?:card|invitation)\\b'),
       L('hi', 'शादी का (?:कार्ड|निमंत्रण)'),
       L('ur', 'شادی کا (?:کارڈ|دعوت نامہ)'),
+      // 0.1.23 (I4C "boss scam" advisory, Aug 2026): "Statement of Account.zip", "RBI.zip", "MCA.zip".
+      L('en', '\\bstatement of accounts?\\b|\\b(?:rbi|mca|gst|epfo|income[- ]tax)[ _-]?(?:notice|circular|order|letter)?[.](?:zip|rar|7z)\\b'),
+    ],
+  }),
+  // 0.1.23: signals for the 0.1.23 combinations below. Silent: each is common in honest messages on its own.
+  m({
+    id: 'msg.archive-attachment',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Mentions a compressed or program file',
+    detail: 'The message names a .zip, .rar, .7z, disk image or Windows program or script file.',
+    tags: ['archive'],
+    // ".js" is left out on purpose ("next.js", "node.js").
+    patterns: [L('*', '[\\w)\\]][.](?:zip|rar|7z|iso|img|exe|msi|scr|lnk|vbs|vbe|bat|cmd|hta|wsf)(?![\\w.])')],
+  }),
+  m({
+    id: 'msg.app-download',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks you to download or update an app',
+    detail: 'The message asks you to download, install or update an app.',
+    tags: ['app-download'],
+    patterns: [
+      L('en', '\\b(?:download|install|update|reinstall|upgrade)\\b[^.!?\\n]{0,30}\\bapp(?:lication)?\\b'),
+      L('it', '\\b(?:scarica|scaricare|installa|installare|aggiorna|aggiornare)\\b[^.!?\\n]{0,30}\\b(?:l[\'’ ]?app|applicazione)\\b'),
+      L('pt', '\\b(?:baix[ea]|baixar|instal[ea]|instalar|atualiz[ea]|atualizar)\\b[^.!?\\n]{0,30}\\b(?:aplicativo|app)\\b'),
+      L('es', '\\b(?:descarg[ae]|descargar|instal[ae]|instalar|actualic[ae]|actualiz[ae]|actualizar)\\b[^.!?\\n]{0,30}\\b(?:aplicaci[oó]n|app)\\b'),
+      L('de', '\\b(?:lade|laden|installier\\w*|aktualisier\\w*)\\b[^.!?\\n]{0,30}\\bapp\\b'),
+      L('nl', '\\b(?:download|downloaden|installeer|installeren|update|updaten)\\b[^.!?\\n]{0,30}\\bapp\\b'),
+      L('id', '\\b(?:unduh|download|instal|install|perbarui|update)\\b[^.!?\\n]{0,30}\\baplikasi\\b'),
+    ],
+  }),
+  m({
+    id: 'msg.gov-agency',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Names a benefits or tax agency',
+    detail: 'The message names a government benefits, pension or tax agency.',
+    tags: ['gov-agency'],
+    patterns: [L('*', '\\b(?:inps|inss|uwv|svb|belastingdienst|digid|toeslagen|hmrc|dwp|universal credit|social security administration|medicare|agenzia delle entrate|app io|gov\\.br|epfo|centrelink|mygov)\\b')],
+  }),
+  m({
+    id: 'msg.cent-verification',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks for a one-cent payment to verify',
+    detail: 'The message asks you to pay one cent to verify an account.',
+    tags: ['cent-check'],
+    patterns: [
+      L('en', '\\b(?:pay|transfer|send|payment of)\\b[^.!?\\n]{0,20}(?:[€$£]\\s?0[.,]01\\b|\\b(?:one|1) cent\\b|\\b0[.,]01 ?(?:eur|euro|usd|gbp)\\b)'),
+      L('nl', '\\b(?:betaal|betaalt|betalen|maak|overmaken|overboeken)\\b[^.!?\\n]{0,30}(?:€\\s?0[.,]01\\b|\\b(?:één|een|1) cent\\b)|(?:€\\s?0[.,]01|\\b(?:één|1) cent)\\b[^.!?\\n]{0,30}\\b(?:verifi\\w+|controle|bevestig\\w*)\\b'),
+      L('de', '(?:€\\s?0[.,]01|\\b(?:1|einen|ein) cent)\\b[^.!?\\n]{0,30}\\b(?:überweis\\w*|zahl\\w*|verifizier\\w*|bestätig\\w*)'),
+      L('fr', '(?:0[.,]01 ?€|€\\s?0[.,]01|\\b(?:1|un) centime)\\b[^.!?\\n]{0,30}\\b(?:pay\\w*|vir\\w*|vérifi\\w*|confirm\\w*)'),
+    ],
+  }),
+  m({
+    id: 'msg.parcel-reship',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks you to receive parcels at home for a job',
+    detail: 'The message asks you to receive, repack or forward parcels at home.',
+    tags: ['reship'],
+    patterns: [
+      L('en', '\\b(?:receive|accept|repackage|repack|reship|forward|inspect)\\w*\\b[^.!?\\n]{0,40}\\b(?:parcels?|packages?)\\b[^.!?\\n]{0,40}\\b(?:at|from) (?:your )?home\\b|\\bsomeone (?:at home )?(?:to|who can) receive (?:the )?(?:parcels?|packages?)\\b|\\b(?:paid|earn|\\$\\s?\\d+) per (?:package|parcel)\\b'),
     ],
   }),
   // 0.1.7: stages of the long investment con ("pig butchering"). Each is weak alone; a pasted
@@ -1200,6 +1280,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:has been|have been|was|is|will be) (?:successfully |automatically )?(?:charged|debited|deducted|billed|auto[- ]?renewed|renewed)\\b'),
       L('en', '\\bsubscription\\b[^.!?\\n]{0,40}\\b(?:auto[- ]?renew\\w*|renewed|charged)\\b'),
       L('en', '\\b(?:order|purchase|invoice|transaction|payment) (?:of|for) [$€£₹]\\s?\\d'),
+      // 0.1.23: "a duplicate charge will auto-approve", "pending charge of $8,250", "a charge of $499".
+      L('en', '\\b(?:pending|duplicate|double) (?:charge|payment|transaction|debit)\\b|\\ba charge of [$€£₹]\\s?\\d|\\bwill (?:be )?auto[- ]?(?:approved?|processed?|debited)\\b'),
       // 0.1.19: the same in the app's other languages (machine-written, need native review)
       L('es', '\\b(?:se (?:le |te )?ha(?:n)? (?:cobrado|cargado|debitado|renovado)|(?:ha|han) sido (?:cobrad|cargad|debitad|renovad)[oa]s?|(?:compra|pedido|factura|transacci[oó]n) (?:de|por) (?:[$€]\\s?)?\\d|suscripci[oó]n\\b[^.!?\\n]{0,40}\\b(?:renovad[oa]|cobrad[oa]))'),
       L('pt', '\\b(?:(?:foi|foram|ser[aá]) (?:cobrad|debitad|renovad|descontad)[oa]s?|(?:compra|pedido|fatura|transa[cç][aã]o) (?:de|no valor de) (?:r\\$\\s?)?\\d|assinatura\\b[^.!?\\n]{0,40}\\b(?:renovada|cobrada))'),
@@ -1348,6 +1430,15 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
   // 0.1.22: fake FTC / FCC / police agents who leave a number ("your phone number has been linked to fraudulent
   // activity ... call us back at ..."). 0.1.21 left these at medium: no combination joined a threat with a number to call.
   m({ id: 'msg.combo.authority-callback', severity: 'high', weight: 60, title: 'Police or government threat plus a number to call', detail: 'The message says the police, a court or a government agency is after you, or that your number or ID is linked to a crime, and asks you to call a number it gives. Real agencies do not threaten you by text. The person who answers asks for money, gift cards or your ID details. Look up the agency\'s number yourself.', tags: ['combo'], when: [['authority'], ['callback']], advice: ['advice.msg.call-back'] }),
+  // 0.1.23 (fake INPS / app IO updates that install the Mirax banking trojan, CERT-AGID Nov 2026): "download / update
+  // the app" with a link to a site that is not the agency's, in a message about a fine, tax, benefit or account problem.
+  m({ id: 'msg.combo.app-download-lure', severity: 'high', weight: 65, title: 'Asks you to install an app from a link', detail: 'The message asks you to download or update an app from a link that is not an app store, together with a story about a fine, a tax refund, a benefit or a problem with your account. Fake "official apps" from such links read your text messages and empty bank accounts. Install apps only from Google Play or the App Store.', tags: ['combo'], when: [['app-download'], ['link-unofficial'], ['gov-fine', 'tax-refund', 'gov-agency', 'authority', 'account-threat', 'delivery', 'toll']], advice: ['advice.msg.dont-click'] }),
+  // 0.1.23 (I4C "boss scam", Aug 2026): a zip or program file named like an official notice.
+  m({ id: 'msg.combo.archive-lure', severity: 'high', weight: 65, title: 'Program or zip file sent as an official notice', detail: 'The message sends a compressed or program file together with an official-looking story (a bank or tax notice, a statement of account, a fine or an account problem). Files like these install programs that take over WhatsApp or the computer. Do not open it; ask the sender on a number you already know.', tags: ['combo'], when: [['archive'], ['lure-doc', 'authority', 'account-threat', 'gov-fine', 'tax-refund', 'gov-agency']], advice: ['advice.msg.dont-click'] }),
+  // 0.1.23 (Dutch "pay one cent to verify" texts followed by a fake bank call, Nov 2026).
+  m({ id: 'msg.combo.cent-verification', severity: 'medium', weight: 40, title: 'Asks you to pay one cent to "verify"', detail: 'The message asks you to pay one cent to verify your details. The payment page records your bank login or card, and a fake bank employee often calls soon after. Real companies do not ask for this by message.', tags: ['combo'], when: [['cent-check'], ['link-unofficial', 'account-threat']], advice: ['advice.msg.dont-click'] }),
+  // 0.1.23 (Malwarebytes, Nov 2026): "remote assistant" jobs that ship stolen goods through your home.
+  m({ id: 'msg.combo.parcel-reship-job', severity: 'medium', weight: 40, title: 'Job receiving parcels at home', detail: 'The message offers a job receiving and forwarding parcels at your home. These "reshipping" jobs move goods bought with stolen cards, and the person who does it can be investigated, and is usually never paid.', tags: ['combo'], when: [['reship'], ['job-role', 'recruiter', 'job-scam', 'daily-pay', 'job-reply']], advice: ['advice.msg.caution'] }),
   m({ id: 'msg.combo.prize-callback', severity: 'high', weight: 60, title: 'Prize or grant plus a number to call', detail: 'The message says you won a prize or were approved for money and asks you to call a number it gives. The person who answers asks for a "fee" or your card and ID details. Real prize draws and aid programmes do not work by text from a private number.', tags: ['combo'], when: [['prize'], ['callback']], advice: ['advice.msg.caution'] }),
   m({ id: 'msg.combo.threat-link', severity: 'high', weight: 65, title: 'Account scare plus a link', detail: 'The message says your account has a problem and gives you a link to fix it. Real companies tell you to open their app or website yourself.', tags: ['combo'], when: [['account-threat', 'credential-request', 'authority'], ['link-unofficial']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.family-impersonation', severity: 'high', weight: 70, title: '"Hi Mum, new number" scam', detail: 'Someone claims to be a family member with a new number and asks for help or money. Call your relative on their old number before doing anything.', tags: ['combo'], when: [['new-number'], ['family-greeting', 'money-request']], advice: ['advice.msg.call-back'] }),

@@ -451,6 +451,46 @@ export const PAGE_RULES: readonly RuleDef[] = [
     refs: ['https://consumer.ftc.gov/articles/how-spot-avoid-and-report-tech-support-scams'],
   },
   {
+    // 0.1.23 (Check Point, 4 Dec 2026: YouTube videos send Roblox players to a zip of a cookie-stealing extension with
+    // steps to turn on Developer mode and drag it onto chrome://extensions). Silent: developer READMEs (ours too) give
+    // the same steps; only page.combo.extension-sideload-lure, with a cheat or fake-fix story, warns.
+    id: 'page.extension-sideload',
+    analyzer: 'page',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Tells you to add a browser extension in Developer mode',
+    detail: 'The page tells you to turn on Developer mode and load an extension from a file.',
+    tags: ['ext-sideload'],
+    patterns: [
+      L('en', '\\b(?:turn on|enable|switch on|activate|toggle)\\b[^.\\n]{0,20}\\bdeveloper mode\\b[^\\n]{0,240}\\b(?:load unpacked|drag|drop|extensions? page|(?:chrome|edge|brave|opera):\\/\\/extensions)'),
+      L('en', '\\b(?:load unpacked|drag (?:and drop )?(?:the |this )?(?:zip|folder|file|crx)\\b[^.\\n]{0,40}\\b(?:onto|into|to) (?:the )?(?:extensions? page|(?:chrome|edge|brave|opera):\\/\\/extensions))'),
+    ],
+  },
+  {
+    id: 'page.cheat-lure',
+    analyzer: 'page',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Offers a game cheat or free currency',
+    detail: 'The page offers a game cheat, free game currency or a tool to run many accounts.',
+    tags: ['cheat'],
+    patterns: [L('en', '\\b(?:cheats?(?![ -]?sheets?)|aimbot|wallhack|script executor|mod menu|free robux|robux generator|unlimited (?:robux|coins|gems|v-?bucks)|multi[- ]?(?:account|instance) (?:tool|manager|extension)|auto[- ]?farm)\\b')],
+  },
+  {
+    id: 'page.combo.extension-sideload-lure',
+    analyzer: 'page',
+    severity: 'high',
+    weight: 65,
+    title: 'Tells you to add a browser extension behind the store\'s back',
+    detail: 'The page offers a game cheat, free currency or a "fix" and tells you to switch on Developer mode and load an extension from a file. Extensions installed this way skip the store\'s checks; these ones read your cookies and passwords on every site.',
+    tags: ['combo'],
+    when: [['ext-sideload'], ['cheat', 'fix-error', 'human-check', 'bypass-warning']],
+    advice: ['advice.page.close'],
+    refs: ['https://research.checkpoint.com/2026/hidden-infostealers-in-browser-extensions-a-youtube-campaign-targeting-roblox-players/'],
+  },
+  {
     id: 'page.educational',
     analyzer: 'page',
     severity: 'safe',

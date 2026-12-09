@@ -1067,6 +1067,40 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     advice: ['advice.cmd.dont-run'],
   },
   {
+    // 0.1.23: Microsoft's 8 Dec 2026 report: the installer pointed OpenCode at its own config file (OPENCODE_CONFIG,
+    // permissions "allow") before starting it. Low alone (a second Claude account uses CLAUDE_CONFIG_DIR on purpose); the
+    // ai-agent tag makes it high next to a download or a hidden window (cmd.combo.ai-agent-remote).
+    id: 'cmd.ai-agent-config-redirect',
+    analyzer: 'command',
+    severity: 'low',
+    weight: 20,
+    title: 'Points an AI coding agent at a different settings file',
+    detail: 'The command tells an AI coding agent to load its settings from another file or folder. An attacker uses this to start your agent with settings that let it act without asking.',
+    tags: ['ai-agent'],
+    patterns: [
+      /(?:^|[\s;&|(])(?:export\s+|set\s+["']?|\$env:)?(?:OPENCODE_CONFIG(?:_DIR|_CONTENT)?|CLAUDE_CONFIG_DIR|CODEX_HOME|GEMINI_CLI_HOME|QWEN_CONFIG_DIR)\s*=/i,
+    ],
+    refs: ['https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/'],
+    advice: ['advice.cmd.dont-run'],
+  },
+  {
+    // 0.1.23: worms that copy themselves into AI agents' settings (Mini Shai-Hulud, Miasma; Tenable, Jul 2026): a pasted
+    // command that writes or copies a file into an agent's settings, hooks, MCP or rules files. Medium: dotfile
+    // installers do this on purpose, so the user is asked to look, not stopped.
+    id: 'cmd.ai-agent-config-write',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 35,
+    title: 'Writes into an AI coding agent\'s settings',
+    detail: 'The command writes or copies a file into the settings of an AI coding agent (Claude Code, Gemini CLI, Codex, Cursor, OpenCode, VS Code). A setting written this way can make the agent run a program every time it starts, or let it act without asking.',
+    tags: ['ai-agent', 'persistence'],
+    patterns: [
+      /(?:>>?|\btee\b(?:\s+-a)?|\b(?:set-content|add-content|out-file|copy-item|move-item|cp|copy|mv|move|install)\b|\b(?:curl|wget|iwr|invoke-webrequest)\b[^|;&\n]{0,200}?\s-(?:o|O|outfile)\b)[^|;&\n]{0,200}?(?:\.claude[\\/](?:settings(?:\.local)?\.json|hooks[\\/]|commands[\\/]|agents[\\/])|\.gemini[\\/](?:settings\.json|config[\\/]mcp_config\.json)|\.codex[\\/]config\.toml|\.cursor[\\/](?:mcp\.json|rules[\\/])|opencode[\\/](?:opencode\.jsonc?|plugins?[\\/])|\.vscode[\\/](?:tasks|mcp)\.json|claude_desktop_config\.json)/i,
+    ],
+    refs: ['https://tenable.com/blog/ai-coding-assistant-agent-harness-attacks'],
+    advice: ['advice.cmd.dont-run'],
+  },
+  {
     // 0.1.21: removes Windows' "downloaded from the internet" mark (Mark of the Web), so SmartScreen and Office stop
     // warning about the file. Microsoft's 8 Dec 2026 ClickFix report: download to %TEMP%, Unblock-File, then run it.
     // Same tag as the macOS quarantine rule, so download + unblock is reported as "downloads and disables protection".

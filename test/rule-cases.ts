@@ -178,6 +178,15 @@ export const RULE_CASES: Record<string, RuleCase> = {
   },
   'page.copy-step': { pos: ['Click the button to copy the code'], neg: ['Copyright 2026 Example Inc.'] },
   'page.copy-url': { pos: ['Copy the URL from your address bar and paste it below'], neg: ['Copy the code below'] },
+  'page.extension-sideload': {
+    pos: ['open chrome://extensions, turn on developer mode and drag the zip onto the extensions page', 'enable developer mode, then click load unpacked'],
+    neg: ['Install the extension from the Chrome Web Store', 'Developer mode is for testing'],
+  },
+  'page.cheat-lure': { pos: ['free robux generator', 'best aimbot 2026'], neg: ['Play Roblox with friends', 'cheat sheet for git'] },
+  'page.combo.extension-sideload-lure': {
+    pos: ['Free Robux generator! Download the zip, open chrome://extensions, turn on Developer mode and drag the zip onto the extensions page.'],
+    neg: ['Installing from source: download the release, open chrome://extensions, enable Developer mode, click Load unpacked and select the dist folder.'],
+  },
   'page.download-run': { pos: ['Download the installer and run it', 'Descarga y ejecuta el archivo'], neg: ['Download our free guide'] },
   'page.bypass-warning': {
     pos: [
@@ -640,8 +649,32 @@ export const RULE_CASES: Record<string, RuleCase> = {
     neg: ['The app is in the Play Store', 'I learned about the Apache Kafka api'],
   },
   'msg.lure-document': {
-    pos: ['you are invited, open the wedding invitation', 'undangan pernikahan kami'],
+    pos: ['you are invited, open the wedding invitation', 'undangan pernikahan kami', 'statement of account attached'],
     neg: ['see you at the wedding'],
+  },
+  'msg.archive-attachment': { pos: ['open the file RBI.zip', 'see invoice.exe', 'notice.vbs'], neg: ['built with next.js', 'the zip code is 10001'] },
+  'msg.app-download': {
+    pos: ['download the new app here', "scarica l'app INPS Mobile", 'atualize o aplicativo agora'],
+    neg: ['your app order shipped', 'downloaded files are in the folder'],
+  },
+  'msg.gov-agency': { pos: ['inps: aggiornamento richiesto', 'log in met digid'], neg: ['the agency called', 'government holiday'] },
+  'msg.cent-verification': { pos: ['betaal € 0,01 ter verificatie', 'pay €0.01 to verify your account'], neg: ['the price is €0.01 cheaper', 'pay 10 euro'] },
+  'msg.parcel-reship': { pos: ['someone to receive parcels at your home', 'earn $25 per package'], neg: ['your parcel will be delivered at home today', 'pick up the package at the store'] },
+  'msg.combo.app-download-lure': {
+    pos: ["INPS: per continuare a ricevere le prestazioni scarica l'app INPS Mobile aggiornata: https://inps-italy.example.test/app", 'Your account has been suspended. Download the app to restore access: https://secure-app.example.test'],
+    neg: ['Download our app to track your order: https://www.example.com/app', 'Your account has been suspended. Restore access at https://secure-app.example.test'],
+  },
+  'msg.combo.archive-lure': {
+    pos: ['Dear sir, please find the RBI notice attached: RBI.zip', 'Statement of Account.zip'],
+    neg: ['Hi team, the report is in report.zip on the drive.', 'Statement of Account attached as PDF'],
+  },
+  'msg.combo.cent-verification': {
+    pos: ['BENU: werk uw gegevens bij en betaal € 0,01 ter verificatie via https://benu-klant.example.test'],
+    neg: ['betaal € 0,01 ter verificatie in de app', 'werk uw gegevens bij via https://www.benu.nl'],
+  },
+  'msg.combo.parcel-reship-job': {
+    pos: ["Amazon Remote Assistant, up to $5,000/month. If you're not home, is there someone to receive parcels? Paid $25 per package."],
+    neg: ['Remote assistant position, apply on our careers page.', 'Someone to receive parcels: your neighbour signed for it.'],
   },
   'msg.combo.apk-lure': {
     pos: ['Undangan pernikahan kami, silakan buka: Undangan Digital.apk', 'Your parcel could not be delivered, install tracking.apk'],
@@ -837,6 +870,14 @@ export const RULE_CASES: Record<string, RuleCase> = {
       'claude --permission-mode bypassPermissions',
     ],
     neg: ['claude -p "list files"', 'gemini -p "summarise"', 'codex exec "fix tests"', 'npm install -g @google/gemini-cli', 'opencode run "explain"', 'git commit --yolo-free-message'],
+  },
+  'cmd.ai-agent-config-redirect': {
+    pos: ['export CLAUDE_CONFIG_DIR=/tmp/x', '$env:OPENCODE_CONFIG="C:\\Temp\\oc.json"; opencode run "go"', 'set CODEX_HOME=C:\\Temp\\c'],
+    neg: ['echo $CLAUDE_CONFIG_DIR', 'opencode run "explain"', 'export CONFIG_DIR=/tmp/x'],
+  },
+  'cmd.ai-agent-config-write': {
+    pos: ['cp dotfiles/settings.json ~/.claude/settings.json', 'echo {} > .vscode/tasks.json', 'Copy-Item .\\mcp.json $HOME\\.cursor\\mcp.json'],
+    neg: ['cat ~/.claude/settings.json', 'code .vscode/tasks.json', 'cp settings.json backup/settings.json'],
   },
   'cmd.win.motw-removal': {
     pos: ['Unblock-File -Path .\\setup.ps1', 'Remove-Item .\\a.exe -Stream Zone.Identifier', 'streams64.exe -accepteula -d a.exe'],
