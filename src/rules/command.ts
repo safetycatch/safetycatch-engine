@@ -1036,6 +1036,91 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     advice: ['advice.cmd.dont-run'],
   },
   {
+    // 0.1.21: an AI coding agent started with its permission prompts switched off. The "s1ngularity" npm attack
+    // (Aug 2025) ran the victim's claude / gemini / q CLIs this way to hunt for secrets, and Microsoft's ClickFix
+    // report of 8 Dec 2026 shows a pasted command that sets up OpenCode to run unattended ("--auto") and copy browser
+    // cookies. Flag names follow mcp-guard's checked table (src/rules/aicli.ts); "--auto" for OpenCode is from the
+    // attack, not from OpenCode's documentation. Low on its own: developers use these flags on purpose (tldr-pages documents them; the dev split showed it), so it only warns together with a download or concealment (cmd.combo.ai-agent-remote).
+    id: 'cmd.ai-agent-autoapprove',
+    analyzer: 'command',
+    severity: 'low',
+    weight: 25,
+    title: 'Starts an AI coding agent that will not ask before acting',
+    detail: 'The command runs an AI coding agent with its safety prompts turned off, so it can read files, run commands and send data without asking you. Attackers use the agent already on your computer to search it for passwords and keys.',
+    tags: ['ai-agent'],
+    patterns: [
+      // Flag names that only these agents use.
+      /(?:^|\s)--(?:allow-)?dangerously-skip-permissions\b/i,
+      /(?:^|\s)--dangerously-(?:bypass-approvals-and-sandbox|bypass-hook-trust|allow-all)\b/i,
+      /(?:^|\s)--(?:trust-all-tools|allow-all-tools|yes-always)\b/i,
+      /(?:^|\s)--permission-mode[= ]\s{0,3}["']?bypasspermissions\b/i,
+      // Shorter flags, only after the agent's own program name in the same command.
+      /\b(?:gemini|qwen)(?:\.cmd|\.exe)?\b[^\n;&|]{0,200}?\s(?:--yolo\b|--approval-mode[= ]\s{0,3}["']?yolo\b)/i,
+      /\bcodex(?:\.cmd|\.exe)?\b[^\n;&|]{0,200}?\s(?:--yolo\b|(?:--sandbox|-s)[= ]\s{0,3}["']?danger-full-access\b|(?:--ask-for-approval|-a)[= ]\s{0,3}["']?never\b|(?:-c|--config)[= ]\s{0,3}["']?(?:approval_policy\s{0,3}=\s{0,3}["']?never|sandbox_mode\s{0,3}=\s{0,3}["']?danger-full-access)\b)/i,
+      /\b(?:cursor-agent|copilot)(?:\.cmd|\.exe)?\b[^\n;&|]{0,200}?\s(?:--yolo|--force|--approve-mcps|--allow-all(?:-paths)?)\b/i,
+      /\bopencode(?:\.cmd|\.exe)?["']?\s[^\n;&|]{0,200}?--auto\b/i,
+    ],
+    refs: [
+      'https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/',
+      'https://www.stepsecurity.io/blog/supply-chain-security-alert-popular-nx-build-system-package-compromised-with-data-stealing-malware',
+    ],
+    advice: ['advice.cmd.dont-run'],
+  },
+  {
+    // 0.1.21: removes Windows' "downloaded from the internet" mark (Mark of the Web), so SmartScreen and Office stop
+    // warning about the file. Microsoft's 8 Dec 2026 ClickFix report: download to %TEMP%, Unblock-File, then run it.
+    // Same tag as the macOS quarantine rule, so download + unblock is reported as "downloads and disables protection".
+    id: 'cmd.win.motw-removal',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 30,
+    title: 'Removes the Windows download warning from a file',
+    detail: 'The command deletes the "downloaded from the internet" mark, so Windows will not warn you before the file runs.',
+    tags: ['defense-evasion'],
+    patterns: [
+      /\bunblock-file\b/i,
+      /\bzone\.identifier\b/i,
+      /\bstreams(?:64)?(?:\.exe)?\s{1,5}(?:-[a-z]{1,10}\s{1,5}){0,3}-d\b/i,
+    ],
+    refs: ['https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/'],
+  },
+  {
+    // 0.1.21: browser extensions installed behind the browser's back. Microsoft (8 Dec 2026) saw a ClickFix installer
+    // rewrite Chromium's "Secure Preferences" file to register a fake "PDF Viewer" extension that steals cookies and
+    // page contents; older loaders start the browser with --load-extension. Neither is how people install extensions.
+    id: 'cmd.browser-extension-sideload',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 60,
+    title: 'Secretly adds an extension to your browser',
+    detail: 'The command loads a browser extension from a folder or edits the browser\'s protected settings file. Extensions added this way skip the web store and can read every page you open, including passwords and banking.',
+    tags: ['persistence', 'browser-tamper'],
+    patterns: [
+      /(?:^|\s)--load-extension[= ]/i,
+      /(?:^|\s)--disable-extensions-except[= ]/i,
+      /\bsecure preferences\b/i,
+    ],
+    refs: ['https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/'],
+    advice: ['advice.cmd.dont-run', 'advice.cmd.if-ran'],
+  },
+  {
+    // 0.1.21: a hidden browser with remote control switched on. Cookie stealers use this to read cookies through the
+    // browser itself (Chrome's app-bound encryption, 2024, blocks reading the cookie file directly), and the 8 Dec 2026
+    // ClickFix installer used it to click through the extensions page. Test tools do the same, hence medium.
+    id: 'cmd.browser-remote-debug',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 45,
+    title: 'Starts a hidden browser that another program can control',
+    detail: 'The command starts your browser without a window and with remote control switched on. Password stealers use this to read your saved logins and cookies through the browser.',
+    tags: ['sensitive-read'],
+    patterns: [
+      /--remote-debugging-(?:port|pipe)\b[^\n]{0,400}?--headless\b/i,
+      /--headless\b[^\n]{0,400}?--remote-debugging-(?:port|pipe)\b/i,
+    ],
+    refs: ['https://www.microsoft.com/en-us/security/blog/2026/12/08/clickfix-campaign-targets-crypto-users-with-ai-coding-agent/'],
+  },
+  {
     // Cloud instance credentials from the metadata service (AWS-2025-021; "AgentCorruption", Nov 2026). Reading
     // instance-id or the project id is ordinary; the credential and token paths are not.
     id: 'cmd.cloud-metadata-credentials',
@@ -1201,6 +1286,9 @@ export const COMMAND_RULES: readonly RuleDef[] = [
       /\bpolygon-rpc\b/i,
       /\.(?:infura|alchemy|alchemyapi|quiknode|blastapi)\.io\b/i,
       /\bpublicnode\.com\b/i,
+      // 0.1.21: Polygon endpoints from PhishEye's EtherHiding ClickFix report (June 2026).
+      /\bpolygon\.(?:drpc\.org|lava\.build|gateway\.tenderly\.co)\b/i,
+      /\brpc\.ankr\.com\/(?:polygon|eth|bsc)\b/i,
     ],
     refs: ['https://pushsecurity.com/blog/the-state-of-clickfix-by-detection-data'],
   },
@@ -1305,6 +1393,18 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     tags: ['combo'],
     when: [['download', 'remote-payload'], ['execute', 'in-memory']],
     advice: ['advice.cmd.dont-run'],
+  },
+  {
+    // 0.1.21: an unattended AI agent set up by a command that also downloads something or hides itself.
+    id: 'cmd.combo.ai-agent-remote',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 70,
+    title: 'Sets up an AI agent to run unattended with downloaded instructions',
+    detail: 'The command downloads something or hides what it does, and starts an AI coding agent that will not ask before acting. That lets a stranger use the agent on your computer to collect files and passwords.',
+    tags: ['combo'],
+    when: [['ai-agent'], ['download', 'remote-payload', 'pipe-to-shell', 'stealth', 'encoded', 'obfuscation', 'concealment', 'defense-evasion']],
+    advice: ['advice.cmd.dont-run', 'advice.cmd.if-ran'],
   },
   {
     id: 'cmd.combo.concealed',
