@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **Download.** A version tag now makes a GitHub release with the engine as an npm package (`safetycatch-engine-<version>.tgz`) and `SHA256SUMS.txt` (`.github/workflows/release.yml`; it can also be started by hand for a tag that already exists, which is how 0.1.19 was released). `npm install <address>` in a project, or `npm install -g <address>` for the `safetycatch` command (README, "Install").
 
+### Changed
+
+- tldts 7.6.0 → 7.6.1 (newer public-suffix list, used to find the registered domain of a link). hyparquet 1.33.2 for the benchmark. All tests and golden outputs unchanged.
+
 ## [0.1.19] - 2026-12-07
 
 Follow-up to the 0.1.18 research review. Tuned on the dev half only, then frozen; test and held-out run once (BENCHMARKS.md).
