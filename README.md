@@ -5,7 +5,7 @@ The shared, on-device detection engine of the **SafetyCatch** suite. It checks t
 It is a pure TypeScript library with one small runtime dependency. The same build runs unchanged in browser content scripts, Manifest V3 service workers, PWAs and Node.js. A small CLI (`safetycatch`) is included.
 
 - **Who it is for:** the SafetyCatch browser extension, phone PWA, desktop clipboard guard and AI-agent CLI, and anyone building protective tools for ordinary people.
-- **Status:** 0.1.20, not yet published to npm. API is stable within 0.x (additive changes only).
+- **Status:** 0.1.21, not yet published to npm. API is stable within 0.x (additive changes only).
 - **Measured accuracy:** on public data, held out and run once after the rules were frozen, warnings are rarely wrong (false-positive rates 0.1-0.5%) but most attacks are not warned about (for example 24% of smishing texts, 8% of phishing links from the link alone, 28% of the credentials labelled in CredData source files, where two loose rules also brought precision down to 41%). 0.1.3 fixed false alarms found by that run (on a second run of the same data: PhreshPhish false alarms 0.26% → 0.11% with 7% of phishing links flagged; CredData precision 41% → 72% with 25% found). 0.1.4 was first checked on data no rule had seen: 93% of 931 fresh ClickFix commands are flagged (66% of the 76 distinct templates), 19% of 17,801 phishing links reported in 2026, 0.04% of links from legitimate e-mail, but also 19 of 60 legitimate install commands. Its new key and token rule raises CredData recall on the test half from 34% to 41%. Full results, method and limits: [BENCHMARKS.md](BENCHMARKS.md). Speed and size on a low-end-class laptop: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Install
@@ -13,12 +13,12 @@ It is a pure TypeScript library with one small runtime dependency. The same buil
 **From the download** (Node.js 22.18 or newer). Each release on the [releases page](https://github.com/safetycatch/safetycatch-engine/releases/latest) has the engine as an npm package:
 
 ```bash
-npm install https://github.com/safetycatch/safetycatch-engine/releases/download/v0.1.20/safetycatch-engine-0.1.20.tgz      # in your project
-npm install -g https://github.com/safetycatch/safetycatch-engine/releases/download/v0.1.20/safetycatch-engine-0.1.20.tgz   # the "safetycatch" command
+npm install https://github.com/safetycatch/safetycatch-engine/releases/download/v0.1.21/safetycatch-engine-0.1.21.tgz      # in your project
+npm install -g https://github.com/safetycatch/safetycatch-engine/releases/download/v0.1.21/safetycatch-engine-0.1.21.tgz   # the "safetycatch" command
 safetycatch url "https://paypa1.com/login"
 ```
 
-To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-engine-0.1.20.tgz -R safetycatch/safetycatch-engine`.
+To check that the file you downloaded was built by this repository's release workflow from the tagged source (optional, needs the [GitHub CLI](https://cli.github.com/)): `gh attestation verify safetycatch-engine-0.1.21.tgz -R safetycatch/safetycatch-engine`.
 
 **Inside the SafetyCatch workspace**, the suite consumes the engine from a sibling folder:
 
@@ -134,7 +134,7 @@ Rules are declarative data in `src/rules/` (CC-BY-4.0): an id, analyzer, severit
 
 ```bash
 pnpm run check            # typecheck (incl. a no-Node/no-DOM purity check of src/) + tests + build
-pnpm test                 # ~1,200 tests: per-rule cases, corpus, golden outputs, analyzers, i18n, CLI, fuzzing, ReDoS bait
+pnpm test                 # ~2,000 tests: per-rule cases, corpus, golden outputs, analyzers, i18n, CLI, fuzzing, ReDoS bait
 pnpm run golden:update    # record deliberate behaviour changes in test/golden/verdicts.json (review the diff)
 pnpm run prefilters:update # regenerate src/rules/prefilters.generated.ts after changing a rule pattern
 pnpm run knip             # unused files, exports and dependencies

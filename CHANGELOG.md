@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.21] - 2026-12-10
+
+Fourth research review, mostly from Microsoft's ClickFix report of 8 December 2026 (a fake CAPTCHA that installs a cookie-stealing "PDF Viewer" extension and sets up the OpenCode AI agent to run unattended), PhishEye's EtherHiding report (June 2026) and the late-2026 fake-FTC-agent and "fraud recovery" warnings. Tuned on the dev half only, then frozen; test, held-out and PhreshPhish test run once (BENCHMARKS.md).
+
+### Added: pasted commands
+
+- **AI coding agent started with its safety prompts off** (`cmd.ai-agent-autoapprove`, low on its own): Claude Code `--dangerously-skip-permissions` / `--permission-mode bypassPermissions`, Gemini CLI and Qwen Code `--yolo` / `--approval-mode yolo`, Codex `--dangerously-bypass-approvals-and-sandbox`, `--yolo`, `danger-full-access`, `approval_policy=never`, Kiro / Amazon Q `--trust-all-tools`, Cursor and Copilot `--force` / `--yolo` / `--allow-all-tools`, Amp `--dangerously-allow-all`, Aider `--yes-always`, and OpenCode `--auto` (seen in the attack; not in OpenCode's documentation). Low because developers use these flags on purpose: a tldr-pages example raised a false alarm on the dev half at medium.
+- **The same agent together with a download, a hidden window, encoding or a removed download warning** (`cmd.combo.ai-agent-remote`, high). This is the shape of the "s1ngularity" npm attack (August 2025) and of the 8 December 2026 ClickFix installer.
+- **Removing Windows' "downloaded from the internet" mark** (`cmd.win.motw-removal`, medium): `Unblock-File`, deleting the `Zone.Identifier` stream, `streams -d`. It counts as switching off protection, so "download, unblock, run" is reported as critical (`cmd.combo.evasion-download`).
+- **Browser extension added behind the browser's back** (`cmd.browser-extension-sideload`, high): `--load-extension`, `--disable-extensions-except`, or any use of the protected `Secure Preferences` file.
+- **Hidden browser with remote control switched on** (`cmd.browser-remote-debug`, medium): `--headless` together with `--remote-debugging-port` / `--remote-debugging-pipe`, which cookie stealers use to read logins through the browser. Either flag alone stays quiet (test tools use them). With an upload it becomes "sends your saved passwords" (critical).
+- **More EtherHiding endpoints** in `cmd.blockchain-rpc`: `polygon.drpc.org`, `polygon.lava.build`, `polygon.gateway.tenderly.co`, `rpc.ankr.com/polygon|eth|bsc`.
+
+### Changed: scam texts
+
+- **Fake government agents**: "your phone number / SSN / name has been linked to fraud, money laundering or an investigation" now counts as a police-style threat (`msg.authority-threat`), so the fake-FTC-agent texts are medium, and high with a number to call.
+- **Fraud-recovery offers**: "return / refund / release your lost funds" and "Fraud Recovery Unit / Victim Compensation Office" count as a recovery offer, and "for a small processing fee" next to such an offer counts as an upfront fee, so the pair is the high `msg.combo.recovery-fee`.
+
+### Tests
+
+- `test/research-0.1.21.test.ts` (34 cases with honest inputs that must stay quiet, written for the test with example.test hosts and no working payload) and rule-registry cases for the 5 new rules. Golden outputs: only the new inputs were added; no existing verdict changed.
+
 ## [0.1.20] - 2026-12-09
 
 Third research review (2025-2026 reports on scam links, scam texts, AI-agent and command attacks). Written from the reports, checked on the dev half and the PhreshPhish train split only, then frozen; test and held-out run once (BENCHMARKS.md).

@@ -4,6 +4,24 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.21 (2026-12-10): a fourth research review
+
+Five new command rules and two widened message rules (CHANGELOG), from Microsoft's ClickFix report of 8 December 2026, PhishEye's EtherHiding report and late-2026 fake-agent and fraud-recovery warnings. Tuned on the dev half, frozen at commit `c4d534f` (`src/` SHA-256 `06a5c85f…0a8b`), then test, held-out and PhreshPhish test run once.
+
+| Set (flagged = medium or above) | 0.1.20 | 0.1.21 |
+|---|---:|---:|
+| Dev: IMC25 reported smishing, true positives | 4,319 | 4,322 |
+| Dev: ClickFix Observer payloads (dev half), true positives | 526 | 527 |
+| Test: Atomic Red Team commands, true positives | 108 | 109 |
+| Held-out: ClickFix Observer payloads 2026-11-09 to 2026-12-02 (unread half), true positives | 356 of 399 | 359 of 399 |
+| False alarms on every honest set (dev, test, held-out; PhreshPhish train untouched, PhreshPhish test unchanged) | | unchanged |
+
+- **One false alarm was found and removed on the dev half**: a tldr-pages example that starts an AI coding agent with its prompts off. That rule is therefore low on its own and warns only with a download or concealment. After the change, no false-alarm count moved on any set.
+- **Small gains, honestly measured**: the held-out ClickFix reports were fetched after 0.1.20 and never read, and three more of them are now caught (which rules did it was not looked at, so the held-out set stays unread). Several new rules (AI agents, Secure Preferences, remote debugging) have no examples in any public set yet; `test/research-0.1.21.test.ts` is their evidence.
+- PhreshPhish scores links only, and no link rule changed, so its numbers are unchanged by construction.
+
+Raw numbers: `bench/results/test-0.1.21.json`, `holdout-0.1.21.json`, `phreshphish-0.1.21.json`.
+
 ## 0.1.20 (2026-12-09): a third research review
 
 Eight new rules from 2025-2026 reports (CHANGELOG): a fake support number inside a real brand's page, eSIM activation QR codes, fake developer interviews that ask you to run code, hotel-booking card checks, "I reported your account by mistake", "upgrade to eSIM" lures, and global Git hooks. Checked on the dev half and the PhreshPhish train split, frozen after a full dev run, then test, held-out and PhreshPhish test run once.
