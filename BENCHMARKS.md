@@ -4,6 +4,19 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.22 (2026-12-10): fake agents who leave a number to call
+
+One new combination, `msg.combo.authority-callback` (CHANGELOG): a police or government threat together with a number to call. Also tldts 7.6.4. Tuned on the dev half, frozen at commit `d25c841` (`src/` SHA-256 `c989777d…f049`), then test, held-out and PhreshPhish test run once.
+
+| | 0.1.21 | 0.1.22 |
+|---|---:|---:|
+| Every count on the dev, test and held-out halves and PhreshPhish test | | unchanged |
+
+- **No new false alarm** on any honest set.
+- **No measured gain either.** IMC25 removed phone numbers from its texts, and the other message sets have no fake-agent texts with a number, so this rule cannot fire on them. The evidence is `test/research-0.1.22.test.ts` (12 cases written for the test, including honest texts with a number to call that must stay below high).
+
+Raw numbers: `bench/results/test-0.1.22.json`, `holdout-0.1.22.json`, `phreshphish-0.1.22.json`.
+
 ## 0.1.21 (2026-12-10): a fourth research review
 
 Five new command rules and two widened message rules (CHANGELOG), from Microsoft's ClickFix report of 8 December 2026, PhishEye's EtherHiding report and late-2026 fake-agent and fraud-recovery warnings. Tuned on the dev half, frozen at commit `c4d534f` (`src/` SHA-256 `06a5c85f…0a8b`), then test, held-out and PhreshPhish test run once.

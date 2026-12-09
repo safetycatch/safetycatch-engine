@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.22] - 2026-12-10
+
+Closes the gap left open in 0.1.21: fake government agents who leave a number to call. Tuned on the dev half only (no count changed there), then frozen; test, held-out and PhreshPhish test run once (BENCHMARKS.md).
+
+### Added: scam texts
+
+- **Police or government threat plus a number to call** (`msg.combo.authority-callback`, high): a police-style threat (`msg.authority-threat`: "your phone number has been linked to fraudulent activity", an arrest warrant, missed jury duty, a parcel seized in your name) together with a number to call ("call us back at 202-555-…"). The fake-FTC-agent texts that 0.1.21 left at medium are now high. Title and explanation translated in all seven languages.
+
+### Fixed
+
+- The 0.1.21 entry said "call us back at …" was not one of the call-back phrases. That was wrong: the phrase was already recognised. What was missing was a combination joining a police-style threat with a number to call, which this release adds.
+
 ### Changed
 
 - tldts 7.6.1 → 7.6.4 (newer public-suffix list, used to find the registered domain of a link). hyparquet 1.33.2 → 1.34.0 for the benchmark. actions/setup-node 7.1.0 → 7.2.0 in CI and release (pinned by commit, checked against the v7.2.0 tag). All tests, golden outputs and every dev-split benchmark count unchanged.
