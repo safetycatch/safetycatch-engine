@@ -39,6 +39,10 @@ export const QR_RULES: readonly RuleDef[] = [
   qr({ id: 'qr.contact-card', severity: 'low', weight: 10, title: 'Adds a contact', detail: 'This code adds a contact card. Scammers use saved contacts to look trustworthy later.', tags: ['contact'] }),
   qr({ id: 'qr.app-link', severity: 'low', weight: 15, title: 'Opens an app', detail: 'This code opens an app on your device ({scheme}).', tags: ['app'] }),
   qr({ id: 'qr.dangerous-link', severity: 'high', weight: 70, title: 'Code runs a script, an embedded page or a file', detail: 'This code does not open a normal website: it starts a {scheme}: link, which can run code, show a fake page that no blocklist knows, or open files from another computer. QR codes on posters, parcels and letters have no reason to do this.', tags: ['dangerous-link'], advice: ['advice.qr.dont-open'] }),
+  // 0.1.20: eSIM activation codes ("LPA:1$<server>$<code>", GSMA SGP.22). Scammers send them with "your SIM will be
+  // blocked, upgrade to eSIM": scanning one moves your phone number, and with it your bank's text codes, to a phone line
+  // they control. Medium, not high: operators and travel-eSIM shops send these codes to their own customers too.
+  qr({ id: 'qr.esim-activation', severity: 'medium', weight: 45, title: 'Installs a mobile phone line (eSIM)', detail: 'This is an eSIM activation code from {hostText}. Scanning it adds a phone line to this device. Only scan one you bought yourself from your mobile operator or an eSIM shop. If someone sent it to you, for example saying your SIM card will be blocked or must be "upgraded", it can move your number, and the security codes your bank texts you, to them.', tags: ['app', 'account-takeover'], advice: ['advice.qr.esim'], refs: ['https://www.bleepingcomputer.com/news/security/hackers-steal-phone-numbers-hijack-online-accounts-via-esim-swapping/'] }),
   qr({ id: 'qr.empty', severity: 'low', weight: 10, title: 'Empty or unreadable code', detail: 'The QR code contains no readable data.', tags: [] }),
   // 0.1.15: quishing. Low for a redirect or an email address in the link (the link's own finding already makes it
   // medium); high when both are there.

@@ -1018,6 +1018,24 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     ],
   },
   {
+    // 0.1.20: hooks for every repository on the computer (SANDWORM_MODE npm worm, Endor Labs, Feb 2026: a global
+    // init.templateDir copies its hooks into each new clone). Medium, not high: some security tools (git-secrets) set a
+    // global template folder on purpose; the point is that a pasted command or an AI agent should not do it unasked.
+    id: 'cmd.git-global-hooks',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 40,
+    title: 'Sets Git hooks for every repository',
+    detail: 'The command sets a global Git template or hooks folder. Scripts in that folder are copied into, or run by, every repository on this computer, which malware uses to come back after it is removed. Do this only if you are installing a hooks tool you chose yourself.',
+    tags: ['persistence'],
+    patterns: [
+      // Reading or removing the setting (--get, --unset, --list) is not setting it.
+      /\bgit\b(?![^\n;&|]{0,200}--(?:get|get-all|unset|unset-all|list|show-origin)\b)[^\n;&|]{0,40}?\bconfig\s{1,3}(?:--[a-z-]{1,30}\s{1,3}){0,3}?--(?:global|system)\s{1,3}(?:--[a-z-]{1,30}\s{1,3}){0,2}["']?(?:init\.templatedir|core\.hookspath)\b/i,
+      /\bgit\b(?![^\n;&|]{0,200}--(?:get|get-all|unset|unset-all|list|show-origin)\b)[^\n;&|]{0,40}?\bconfig\s{1,3}["']?(?:init\.templatedir|core\.hookspath)["']?\s{1,3}[^\n]{0,120}?--(?:global|system)\b/i,
+    ],
+    advice: ['advice.cmd.dont-run'],
+  },
+  {
     // Cloud instance credentials from the metadata service (AWS-2025-021; "AgentCorruption", Nov 2026). Reading
     // instance-id or the project id is ordinary; the credential and token paths are not.
     id: 'cmd.cloud-metadata-credentials',

@@ -33,6 +33,7 @@ export const ADVICE_EN: Readonly<Record<string, string>> = {
   'advice.qr.app': 'Install apps only from the official app store.',
   'advice.qr.otp': 'Only scan 2-step verification codes on a site where you are turning it on yourself, and never share them.',
   'advice.qr.dont-open': 'Do not open or act on this code.',
+  'advice.qr.esim': 'Only scan an eSIM code you asked your mobile operator for yourself. Your operator will never ask you to scan one to avoid a block.',
   'advice.qr.caution': 'Be careful with this code. If you did not expect it, check with whoever gave it to you another way.',
   'advice.secrets.none': 'No passwords, keys or personal numbers found.',
   'advice.secrets.remove': 'Remove these details before you send or paste this text.',

@@ -310,6 +310,86 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     tags: ['job-reply'],
     patterns: [L('en', '\\b(?:if (?:you are|you\'re) interested|interested\\?)[^!?\\n]{0,40}\\b(?:reply|respond|text)\\b|\\b(?:reply|respond|text) (?:with )?["\'“]?(?:yes|interested|y)["\'”]? (?:to|for) (?:learn more|know more|more (?:info|details|information)|details|apply|get started|start)\\b')],
   }),
+  // 0.1.20: fake developer interviews ("Contagious Interview", Microsoft, March 2026): a recruiter sends a "technical
+  // assessment" repository; installing or starting it runs malware that steals browser passwords and crypto wallets.
+  m({
+    id: 'msg.dev-interview',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Talks about a developer interview or test task',
+    detail: 'The message mentions a coding test, a take-home task or a developer role.',
+    tags: ['dev-interview'],
+    patterns: [
+      L('en', '\\b(?:technical|coding|skills?|programming|dev) (?:assessment|test|challenge|task|exercise|interview)\\b|\\btake[- ]home (?:task|assignment|test|project|challenge)\\b|\\b(?:interview|hiring) (?:process|task|stage|round)\\b|\\b(?:developer|engineer|programmer) (?:role|position|opening|opportunity|vacancy)\\b'),
+    ],
+  }),
+  m({
+    id: 'msg.run-project',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks you to download and run a code project',
+    detail: 'The message asks you to clone, install or start a code project on your own computer.',
+    tags: ['run-project'],
+    patterns: [
+      L('en', '\\b(?:git )?clone (?:the|this|our|my|a) (?:repo|repository|project|code ?base)\\b|\\bgit clone\\b|\\b(?:npm|yarn|pnpm|bun) (?:install|i|start|run dev|run start)\\b|\\brun (?:the|this|our) (?:project|code|app|repo|repository|application)\\b[^.!?\\n]{0,30}\\b(?:locally|on your (?:machine|computer|pc|laptop|device))\\b|\\b(?:download|clone|pull|set up|setup)\\b[^.!?\\n]{0,60}\\b(?:github\\.com|gitlab\\.com|bitbucket\\.org)\\/'),
+    ],
+  }),
+  // 0.1.20: "upgrade your SIM to eSIM" lures (I4C India, August 2025; eSIM swapping). Counts as an account scare, so a
+  // link or a number to call next to it makes the usual combinations.
+  m({
+    id: 'msg.esim-lure',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks you to switch or activate an eSIM',
+    detail: 'The message asks you to upgrade your SIM card to an eSIM or to activate one.',
+    tags: ['account-threat'],
+    patterns: [
+      L('en', '\\b(?:upgrade|convert|switch|change|migrate|port)\\b[^.!?\\n]{0,30}\\b(?:sim|sim card|number)\\b[^.!?\\n]{0,15}\\bto (?:an? )?e-?sim\\b|\\be-?sim (?:activation|upgrade|conversion)\\b[^!?\\n]{0,60}\\b(?:link|click|code|scan|call|reply)\\b|\\b(?:activate|scan)\\b[^.!?\\n]{0,20}\\b(?:your|the|new) e-?sim\\b'),
+      L('hi', '(?:ई-?सिम|e-?sim)[^।!?\\n]{0,40}(?:अपग्रेड|एक्टिवेट|सक्रिय|बदल)'),
+    ],
+  }),
+  // 0.1.20: fake hotel-booking messages, often inside the real booking app's chat after a hotel account was taken over
+  // (DomainTools 2025, Which? 2025): "your reservation will be cancelled unless you verify your card". Medium alone,
+  // because genuine "we could not charge your card" notices exist; with an unofficial link it becomes an account scare
+  // plus a link.
+  m({
+    id: 'msg.booking-card-check',
+    severity: 'medium',
+    weight: 40,
+    title: 'Booking "will be cancelled" unless you confirm your card',
+    detail: 'The message says your hotel or travel booking will be cancelled unless you verify or re-enter your card. Scammers send this from hacked hotel accounts, even inside the booking app. Check the booking in the official app or website yourself, and never type your card into a link from a message.',
+    tags: ['account-threat'],
+    advice: ['advice.msg.dont-click'],
+    refs: ['https://www.which.co.uk/news/article/why-you-cant-trust-that-booking.com-message-aNQwx7T2ltWs'],
+    patterns: [
+      L('en', '\\b(?:reservation|booking|stay)\\b[^.!?\\n]{0,60}\\b(?:will|would|may|could|is going to) be (?:automatically )?(?:cancell?ed|suspended|released)\\b[^!?\\n]{0,120}\\b(?:verify|confirm|validate|update|re-?enter|re-?verify)\\b[^.!?\\n]{0,25}\\b(?:card|payment details|payment method|billing details)\\b'),
+      L('en', '\\b(?:verify|confirm|validate|update|re-?enter)\\b[^.!?\\n]{0,25}\\b(?:card|payment details|payment method)\\b[^!?\\n]{0,120}\\b(?:reservation|booking)\\b[^.!?\\n]{0,40}\\b(?:cancell?ed|suspended)\\b'),
+      L('es', '\\breserva\\b[^.!?\\n]{0,60}\\b(?:será|sera|podría ser) cancelada\\b[^!?\\n]{0,120}\\btarjeta\\b'),
+      L('fr', '\\bréservation\\b[^.!?\\n]{0,60}\\bsera (?:automatiquement )?annulée[^!?\\n]{0,120}\\bcarte\\b'),
+      L('de', '\\b(?:buchung|reservierung)\\b[^.!?\\n]{0,60}\\b(?:storniert|annulliert)\\b[^!?\\n]{0,120}\\b(?:karte|kreditkarte|zahlungsdaten|zahlungsmethode)\\b'),
+      L('it', '\\bprenotazione\\b[^.!?\\n]{0,60}\\b(?:sarà|verrà) (?:automaticamente )?(?:cancellata|annullata)\\b[^!?\\n]{0,120}\\bcarta\\b'),
+      L('pt', '\\breserva\\b[^.!?\\n]{0,60}\\bser[áa] cancelada\\b[^!?\\n]{0,120}\\bcart(?:ão|ao)'),
+      L('nl', '\\b(?:boeking|reservering)\\b[^.!?\\n]{0,60}\\b(?:wordt|zal worden) (?:automatisch )?geannuleerd\\b[^!?\\n]{0,120}\\b(?:kaart|creditcard|betaalgegevens)\\b'),
+    ],
+  }),
+  // 0.1.20: gamer account scam (Bitdefender, Malwarebytes 2025-2026): "I accidentally reported your Discord / Steam
+  // account, talk to this admin to fix it" - the "admin" then takes the account or asks for payment.
+  m({
+    id: 'msg.accidental-report',
+    severity: 'medium',
+    weight: 45,
+    title: '"I reported your account by mistake" scam',
+    detail: 'Someone says they reported your Discord, Steam or game account by accident and that you must contact an "admin" or "support" person to stop a ban. This is a known account-theft trick: the "admin" asks for your login, a code or a payment. Real platforms never handle reports through a stranger.',
+    tags: ['account-threat'],
+    advice: ['advice.msg.never-share-codes'],
+    refs: ['https://www.bitdefender.com/en-us/blog/hotforsecurity/discord-scam-accidentally-reported'],
+    patterns: [
+      L('en', '\\b(?:accidentally|accidently|mistakenly|by mistake|by accident|wrongly)\\b[^.!?\\n]{0,20}\\breported (?:you|your|ur)\\b|\\breported (?:you|your|ur)\\b[^.!?\\n]{0,40}\\b(?:by (?:mistake|accident)|accidentally|accidently|mistakenly)\\b'),
+    ],
+  }),
   m({
     id: 'msg.daily-pay',
     severity: 'safe',
@@ -1268,5 +1348,6 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
   m({ id: 'msg.combo.gov-fine-threat', severity: 'medium', weight: 45, title: 'Traffic fine with a threat to your licence', detail: 'The message says you owe a traffic fine and threatens your licence, registration or credit score, or rushes you. This is the script of the fake DMV and toll texts sent by the million. Look up the motor-vehicle office yourself.', tags: ['combo'], when: [['gov-fine'], ['gov-threat', 'urgency']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.reactivate-lure', severity: 'high', weight: 70, title: 'Scam text that asks you to reply to unlock its link', detail: 'The message combines a parcel, toll, fine or account story with a request to reply so that its link starts working. Honest companies never ask this. Do not reply and do not open the link.', tags: ['combo'], when: [['reactivate'], ['delivery', 'toll', 'gov-fine', 'gov-threat', 'account-threat', 'urgency', 'prize', 'tax-refund']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.recruiter-pay', severity: 'medium', weight: 45, title: 'Recruiter message promising pay per day', detail: 'Someone you do not know says they found your profile and promises a daily pay figure. Task and "part-time job" scams open exactly like this, then ask you to pay to unlock earnings.', tags: ['combo'], when: [['recruiter', 'job-role'], ['daily-pay', 'move-to-chat', 'job-reply']], advice: ['advice.msg.caution'] }),
+  m({ id: 'msg.combo.interview-run-code', severity: 'medium', weight: 50, title: 'Job interview that asks you to run code', detail: 'A recruiter or "hiring team" asks you to download, install or start a code project as part of an interview. Fake interviews of this kind install password- and crypto-stealing malware the moment the project is installed or started. If the job is real, open the code only in a throwaway virtual machine or online sandbox, never on your everyday computer.', tags: ['combo'], when: [['recruiter', 'job-role', 'dev-interview'], ['run-project']], advice: ['advice.msg.caution'], refs: ['https://www.microsoft.com/en-us/security/blog/2026/03/11/contagious-interview-malware-delivered-through-fake-developer-job-interviews/'] }),
   m({ id: 'msg.combo.job-investment', severity: 'high', weight: 60, title: 'Job or investment offer that moves you elsewhere', detail: 'An easy-money job or investment offer that sends you to a chat app, an unknown site or asks for crypto. These "pig butchering" and task scams cost victims billions.', tags: ['combo'], when: [['job-scam', 'investment-scam'], ['move-to-chat', 'link-unofficial', 'crypto-payment']], advice: ['advice.msg.dont-click'] }),
 ];

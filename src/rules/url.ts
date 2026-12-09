@@ -72,5 +72,8 @@ export const URL_RULES: readonly RuleDef[] = [
 
   // path and query
   url({ id: 'url.executable-path', severity: 'medium', weight: 30, title: 'Link downloads a program', detail: 'The link points straight at a .{ext} file, which can run on your device.', tags: ['download'] }),
+  // 0.1.20: search ads that open a real brand's own search or help page with a fake support number typed into the
+  // address, so the brand's site shows it (Malwarebytes, June 2025). The site is real; the number is the scam.
+  url({ id: 'url.brand-site-injected-phone', severity: 'high', weight: 65, title: 'Fake support number placed in a real {brand} page', detail: 'This is {brand}\'s real website, but the link itself carries a phone number ("{number}") with words like "call support". The page will show that text as if {brand} wrote it. Scammers buy search ads that open such links. Do not call the number: find the contact page on the site yourself.', tags: ['support-call', 'deception'], advice: ['advice.msg.dont-click'], refs: ['https://www.malwarebytes.com/blog/scams/2025/06/scammers-hijack-websites-of-bank-of-america-netflix-microsoft-and-more-to-insert-fake-phone-number'] }),
   url({ id: 'url.email-in-url', severity: 'low', weight: 15, title: 'Your email address is in the link', detail: 'The link carries an email address. Phishing pages use this to pre-fill your address so the fake sign-in feels familiar.', tags: [] }), // medium when the fragment is only the address
 ];

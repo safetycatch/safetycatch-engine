@@ -93,6 +93,27 @@ function bp(b: VerdictBuilder, brand: Brand, extra: Record<string, string> = {})
   return { brand: brand.name, official: brand.domains[0] ?? '', ...extra };
 }
 
+/** A phone number of 10 to 15 digits, possibly with +, spaces, dots, dashes or brackets between them. */
+const INJECTED_PHONE_RE = /(?<![\w+])\+?\(?\d(?:[\s().-]{0,2}\d){9,14}(?!\w)/;
+/** Words that present a number as the brand's support line. */
+const SUPPORT_WORDS_RE =
+  /\b(?:call|calling|support|helpline|help ?line|help ?desk|hotline|customer (?:care|service)|toll[ -]?free|technician|tech(?:nical)? support|contact|phone|billing|refund|locked|suspended|fraud (?:team|department)|llame|llamar|appelez|appeler|ligue|ligar|hubungi)\b/i;
+
+/**
+ * Text that the link itself puts on a brand's page: the query values and the fragment, decoded. Returns the number
+ * when that text reads like "call support at <number>".
+ */
+function injectedSupportNumber(url: URL): string | undefined {
+  const parts: string[] = [];
+  for (const value of url.searchParams.values()) if (value.length <= 600) parts.push(value);
+  if (url.hash.length > 1 && url.hash.length <= 600) parts.push(safeDecode(url.hash.slice(1)).replace(/\+/g, ' '));
+  for (const text of parts) {
+    const number = INJECTED_PHONE_RE.exec(text)?.[0];
+    if (number && SUPPORT_WORDS_RE.test(text)) return number.trim();
+  }
+  return undefined;
+}
+
 function brandDomainForLabel(brand: Brand, label: string): string {
   return brand.domains.find((d) => d.split('.')[0] === label) ?? brand.domains[0] ?? brand.name;
 }
@@ -246,6 +267,10 @@ export function analyzeUrlInternal(input: unknown, ctx: UrlContext, depth: numbe
 
   const official = officialBrandOf(info);
   if (official) b.meta['officialBrand'] = official.name;
+  if (official && (url.search || url.hash)) {
+    const number = injectedSupportNumber(url);
+    if (number) b.add('url.brand-site-injected-phone', { params: { brand: official.name, number }, evidence: number });
+  }
   const platform = platformOf(host, path);
   if (platform) b.meta['platform'] = platform.name;
 

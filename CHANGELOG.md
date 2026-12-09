@@ -4,9 +4,35 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-### Added
+## [0.1.20] - 2026-12-09
+
+Third research review (2025-2026 reports on scam links, scam texts, AI-agent and command attacks). Written from the reports, checked on the dev half and the PhreshPhish train split only, then frozen; test and held-out run once (BENCHMARKS.md).
+
+### Added: links and QR codes
+
+- **Fake support number inside a real brand's page** (`url.brand-site-injected-phone`, high). Search ads open a real Netflix, PayPal, Microsoft or bank search or help page with a phone number typed into the address ("…/search?q=Call Netflix Support +1-888-…"), so the brand's own site shows the scammer's number (Malwarebytes, June 2025). Fires only on a brand's official domain, when one query value or the fragment holds a 10-15 digit number together with words such as call, support, helpline or toll-free.
+- **eSIM activation codes** (`qr.esim-activation`, medium). `LPA:1$<server>$<code>` QR codes now say that scanning adds a phone line, and that one sent by someone else ("your SIM will be blocked, upgrade to eSIM") can move your number and your bank's text codes to them (I4C India, August 2025). The secret part of the code is never shown in the finding. Title, explanation and advice translated in all seven languages.
+
+### Added: scam texts
+
+- **Fake developer job interviews** (`msg.combo.interview-run-code`, medium): a recruiter, a developer role or a "technical assessment" together with "clone the repo", `npm install` / `npm start`, "run the project locally" or a GitHub / GitLab / Bitbucket link. This is how the "Contagious Interview" campaign installs password- and crypto-stealing malware (Microsoft, March 2026). Medium, because real take-home tasks exist; the advice is to open such code only in a throwaway virtual machine.
+- **Hotel booking "will be cancelled unless you verify your card"** (`msg.booking-card-check`, medium; high with an unofficial link through the account-scare combination), in English, Spanish, French, German, Italian, Portuguese and Dutch (DomainTools and Which?, 2025).
+- **"I reported your account by mistake"** (`msg.accidental-report`, medium): the Discord / Steam account-theft opener (Bitdefender, Malwarebytes 2025-2026).
+- "Upgrade your SIM to eSIM" and "eSIM activation … click" count as an account scare (silent `msg.esim-lure`), so with a link or a number to call they make the usual high combinations.
+- New visible warnings are translated in all seven languages (machine translation, need native review).
+
+### Added: pasted commands
+
+- **Git hooks for every repository** (`cmd.git-global-hooks`, medium): `git config --global|--system init.templateDir` or `core.hooksPath`. The SANDWORM_MODE npm worm used a global template folder to come back in every new clone (Endor Labs, February 2026). Reading or removing the setting (`--get`, `--unset`, `--list`) stays quiet; a project's own `core.hooksPath .husky` stays quiet. In the agent guard, medium means the hook asks first.
+
+### Tests
+
+- `test/research-0.1.20.test.ts` (41 cases: every new rule with inputs that must and must not warn, all written for the test with defanged hosts and made-up numbers) and rule-registry cases for the 8 new rules. Golden outputs: only the new inputs were added; no existing verdict changed.
+
+### Added: release downloads
 
 - **Download.** A version tag now makes a GitHub release with the engine as an npm package (`safetycatch-engine-<version>.tgz`) and `SHA256SUMS.txt` (`.github/workflows/release.yml`; it can also be started by hand for a tag that already exists, which is how 0.1.19 was released). `npm install <address>` in a project, or `npm install -g <address>` for the `safetycatch` command (README, "Install").
+- **Signed build provenance** for releases made from a pushed tag: `gh attestation verify safetycatch-engine-<version>.tgz -R safetycatch/safetycatch-engine` checks that the file was built by this repository's release workflow from the tagged commit.
 
 ### Changed
 

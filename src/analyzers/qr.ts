@@ -317,6 +317,14 @@ export function analyzeQrInternal(input: unknown): Verdict {
     case 'geo':
       type('location');
       return b.build();
+    case 'lpa': {
+      // eSIM activation code: LPA:1$<SM-DP+ server>$<matching id>[$...]
+      type('esim');
+      const server = /^1\$([^$\s]{1,253})\$/.exec(rest)?.[1];
+      // The evidence stops at the server: the matching id after it is the secret that claims the line.
+      b.add('qr.esim-activation', { params: hostParams(server, 'an unknown provider'), ...(server ? { evidence: `LPA:1$${server}` } : {}) });
+      return b.build();
+    }
     case 'javascript':
     case 'vbscript':
     case 'data':
