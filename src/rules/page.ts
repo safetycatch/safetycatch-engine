@@ -581,8 +581,11 @@ export const PAGE_RULES: readonly RuleDef[] = [
     detail: 'The page shows a code and tells you to enter it in WhatsApp, Telegram or Signal. Entering it links the page owner\'s browser to your account as a new device, so they can read and send your messages. Only WhatsApp\'s own site (web.whatsapp.com) ever shows a linking code.',
     tags: ['code-relay', 'code-link'],
     patterns: [
-      L('en', '\\b(?:enter|type|input|put)\\b[^.!?\\n]{0,40}\\bcode\\b[^.!?\\n]{0,40}\\b(?:in|into|on|inside) (?:your |the )?(?:whatsapp|telegram|signal)\\b'),
+      // "on WhatsApp" right after "sent" names how a code arrives (a shop's sign-in code), not where to type it.
+      L('en', '\\b(?:enter|type|input|put)\\b[^.!?\\n]{0,40}\\bcode\\b[^.!?\\n]{0,40}(?<!\\b(?:sent|received|delivered|sends|send)\\b[^.!?\\n]{0,12})\\b(?:in|into|on|inside) (?:your |the )?(?:whatsapp|telegram|signal)\\b'),
       L('en', '\\b(?:open|go to|launch) (?:your )?(?:whatsapp|telegram|signal)\\b[^.!?\\n]{0,60}\\b(?:enter|type)\\b[^.!?\\n]{0,30}\\b(?:this|the following|the|below|above) code\\b'),
+      // "enter this in WhatsApp to confirm the login and see the photo" (Gen Digital, GhostPairing, Dec 2025).
+      L('en', '\\b(?:enter|type|input|put) (?:this|it|these (?:letters|characters))\\b[^.!?\\n]{0,20}\\b(?:in|into|on) (?:your )?(?:whatsapp|telegram|signal)\\b'),
       L('es', '\\b(?:introduce|introduzca|ingresa|ingrese|escribe|escriba)\\b[^.!?\\n]{0,40}\\bcódigo\\b[^.!?\\n]{0,40}\\ben (?:tu |su )?(?:whatsapp|telegram|signal)\\b'),
       L('pt', '\\b(?:digite|insira|introduza|coloque)\\b[^.!?\\n]{0,40}\\bcódigo\\b[^.!?\\n]{0,40}\\bno (?:seu )?(?:whatsapp|telegram|signal)\\b'),
       L('fr', '\\b(?:saisissez|entrez|tapez|saisis|entre)\\b[^.!?\\n]{0,40}\\bcode\\b[^.!?\\n]{0,40}\\bdans (?:votre |ton )?(?:whatsapp|telegram|signal)\\b'),
@@ -608,7 +611,8 @@ export const PAGE_RULES: readonly RuleDef[] = [
     detail: 'The page describes the steps that link a new device to WhatsApp or Telegram.',
     tags: ['link-steps'],
     patterns: [
-      L('en', '\\blink with (?:your )?phone number(?: instead)?\\b|\\blinked devices\\b[^.!?\\n]{0,60}\\blink (?:a )?device\\b'),
+      // Kits also say "Connected devices" (WhatsApp's menu is "Linked devices") and "link device via phone number".
+      L('en', '\\blink (?:(?:a |the )?device )?(?:with|via|using) (?:your |a )?phone number(?: instead)?\\b|\\b(?:linked|connected) devices\\b[^.!?\\n]{0,60}\\blink (?:a )?device\\b'),
       L('es', '\\bvincular con (?:el )?número de teléfono\\b|\\bdispositivos vinculados\\b[^.!?\\n]{0,60}\\bvincular (?:un )?dispositivo\\b'),
       L('pt', '\\bconectar com (?:o )?número de telefone\\b|\\b(?:aparelhos|dispositivos) conectados\\b[^.!?\\n]{0,60}\\bconectar (?:um )?(?:aparelho|dispositivo)\\b'),
       L('fr', '\\bassocier avec (?:le )?numéro de téléphone\\b|\\bappareils (?:connectés|associés)\\b[^.!?\\n]{0,60}\\bconnecter un appareil\\b'),
@@ -629,7 +633,7 @@ export const PAGE_RULES: readonly RuleDef[] = [
     detail: 'The page says you must verify or sign in to see a photo, a video or a vote.',
     tags: ['view-gate'],
     patterns: [
-      L('en', '\\b(?:verify|confirm|log ?in|sign ?in)\\b[^.!?\\n]{0,30}\\bto (?:view|see|watch|open|unlock|access|download|vote)\\b|\\bto (?:view|see|watch|open|unlock|access) (?:this|the) (?:photo|picture|image|video|album|file|document|content|post)\\b[^.!?\\n]{0,40}\\b(?:verify|confirm|log ?in|sign ?in|enter your)\\b|\\b(?:vote for|cast your vote)\\b|\\bverify (?:that )?you(?:\'re| are) (?:real|not a robot|over 18|an adult)\\b'),
+      L('en', '\\b(?:verify|confirm|log ?in|sign ?in)\\b[^.!?\\n]{0,30}\\bto (?:view|see|watch|open|unlock|access|download|vote)\\b|\\bto (?:view|see|watch|open|unlock|access) (?:this|the) (?:photo|picture|image|video|album|file|document|content|post)\\b[^.!?\\n]{0,40}\\b(?:verify|confirm|log ?in|sign ?in|enter your)\\b|\\b(?:vote for|cast your vote|vote verification)\\b|\\bverify (?:that )?you(?:\'re| are) (?:real|not a robot|over 18|an adult)\\b|\\b(?:found your (?:photo|picture|video)|continue viewing|to (?:confirm the login|see the (?:photo|picture|video))|claim (?:your |the )?(?:gift|prize|reward|premium))\\b'),
       L('es', '\\b(?:verifica|verifique|inicia sesión|confirma)\\b[^.!?\\n]{0,30}\\bpara (?:ver|abrir|votar|desbloquear)\\b|\\bvota por\\b'),
       L('pt', '\\b(?:verifique|confirme|faça login|entre)\\b[^.!?\\n]{0,30}\\bpara (?:ver|abrir|votar|desbloquear)\\b|\\bvote (?:em|na|no)\\b'),
       L('fr', '\\b(?:vérifiez|confirmez|connectez-vous)\\b[^.!?\\n]{0,30}\\bpour (?:voir|ouvrir|voter|débloquer)\\b|\\bvotez pour\\b'),
@@ -671,7 +675,8 @@ export const PAGE_RULES: readonly RuleDef[] = [
     detail: 'The page asks you to type a code that your bank sent you. A bank\'s code only does what the bank\'s own message says, and on a toll, parcel or shop page that is usually "add this card to a phone wallet". Read the bank\'s text before you type anything: if it mentions Apple Pay, Google Wallet or another wallet, stop.',
     tags: ['code-relay', 'bank-code'],
     patterns: [
-      L('en', '\\b(?:code|otp|passcode)\\b[^.!?\\n]{0,30}\\b(?:sent|texted|provided|issued)\\b[^.!?\\n]{0,25}\\bby your (?:bank|card issuer|card provider|card company)\\b|\\byour (?:bank|card issuer|card provider|card company)\\b[^.!?\\n]{0,20}\\b(?:has sent|have sent|has just sent|sent|texted|has texted)\\b[^.!?\\n]{0,40}\\b(?:code|otp|passcode)\\b|\\b(?:code|otp) (?:from|of) your bank\\b'),
+      // Not after "never", "do not" or "no one" in the same sentence: safety advice says "never share the OTP from your bank".
+      L('en', '\\b(?:code|otp|passcode)\\b(?<!\\b(?:never|not|don\'t|no one|nobody)\\b[^.!?\\n]{0,60})[^.!?\\n]{0,30}\\b(?:sent|texted|provided|issued)\\b[^.!?\\n]{0,25}\\bby your (?:bank|card issuer|card provider|card company)\\b|\\byour (?:bank|card issuer|card provider|card company)\\b(?<!\\b(?:never|not|don\'t|no one|nobody)\\b[^.!?\\n]{0,60})[^.!?\\n]{0,20}\\b(?:has sent|have sent|has just sent|sent|texted|has texted)\\b[^.!?\\n]{0,40}\\b(?:code|otp|passcode)\\b(?<!\\b(?:never|not|don\'t|no one|nobody)\\b[^.!?\\n]{0,60})|\\b(?:code|otp|passcode|password)\\b(?<!\\b(?:never|not|don\'t|no one|nobody)\\b[^.!?\\n]{0,60})[^.!?\\n]{0,15}\\b(?:from|of) your (?:bank|card issuer)\\b|\\b(?:code|otp|passcode)\\b(?<!\\b(?:never|not|don\'t|no one|nobody)\\b[^.!?\\n]{0,60})[^.!?\\n]{0,30}\\b(?:sent|texted) (?:via sms |by sms |by text )?by your (?:financial institution|issuing bank)\\b|\\b(?:code|otp|passcode)\\b(?<!\\b(?:never|not|don\'t|no one|nobody)\\b[^.!?\\n]{0,60})[^.!?\\n]{0,15}\\b(?:required|requested) by your bank\\b'),
       L('es', '\\bcódigo\\b[^.!?\\n]{0,30}\\b(?:enviado|que te envió|que le envió|que te ha enviado) (?:por )?(?:tu|su) banco\\b|\\b(?:tu|su) banco (?:te |le )?(?:ha enviado|envió)\\b[^.!?\\n]{0,30}\\bcódigo\\b'),
       L('pt', '\\bcódigo\\b[^.!?\\n]{0,30}\\benviado (?:pelo )?(?:seu )?banco\\b|\\bseu banco (?:te |lhe )?(?:enviou|mandou)\\b[^.!?\\n]{0,30}\\bcódigo\\b'),
       L('fr', '\\bcode\\b[^.!?\\n]{0,30}\\b(?:envoyé|reçu) (?:par|de) votre banque\\b|\\bvotre banque (?:vous )?a envoyé\\b[^.!?\\n]{0,30}\\bcode\\b'),
@@ -718,7 +723,8 @@ export const PAGE_RULES: readonly RuleDef[] = [
     detail: 'The page asks for a code to close, cancel or resolve a support case, a dispute or a ticket. No company closes a case with a sign-in code. Fake support agents use this story to get the code that signs them in to your account.',
     tags: ['code-relay', 'case-code'],
     patterns: [
-      L('en', '\\b(?:enter|give|provide|read|share|tell|type)\\b[^.!?\\n]{0,40}\\bcode\\b[^.!?\\n]{0,40}\\bto (?:close|cancel|end|stop|resolve|withdraw|dismiss) (?:the |this |your )?(?:case|ticket|dispute|claim|complaint|investigation|report|request)\\b|\\b(?:case|ticket|dispute|claim) (?:closure|cancellation|closing|resolution) code\\b'),
+      // Also "to cancel the transaction / stop the withdrawal / block the intruder" and "tell the agent the code" (Krebs, Coinbase and Apple-support cases 2025).
+      L('en', '\\b(?:enter|give|provide|read|share|tell|type)\\b[^.!?\\n]{0,40}\\bcode\\b[^.!?\\n]{0,40}\\bto (?:close|cancel|end|stop|resolve|withdraw|dismiss|reverse|block)(?: out)? (?:the |this |your |these |all )?(?:case|ticket|dispute|claim|complaint|investigation|report|request|transactions?|payments?|charges?|withdrawals?|transfers?|refund|intruder|hacker|unauthori[sz]ed (?:access|transactions?|payments?))\\b|\\b(?:case|ticket|dispute|claim) (?:closure|cancellation|closing|resolution) code\\b|\\b(?:tell|give|read|share|provide)\\b[^.!?\\n]{0,15}\\b(?:the |our |your )?(?:agent|representative|advis[eo]r|technician|specialist|support (?:team|agent))\\b[^.!?\\n]{0,30}\\bcode\\b|\\bto (?:close|cancel|stop|reverse|block) (?:the |this |your |these )?(?:case|ticket|dispute|transactions?|payments?|charges?|withdrawals?|transfers?|refund)\\b[^.!?\\n]{0,30}\\b(?:give|provide|read|share|tell)\\b[^.!?\\n]{0,30}\\bcode\\b'),
       L('es', '\\bcódigo\\b[^.!?\\n]{0,40}\\bpara (?:cerrar|cancelar|resolver) (?:el |su |tu )?(?:caso|ticket|reclamo|disputa|reclamación)\\b'),
       L('pt', '\\bcódigo\\b[^.!?\\n]{0,40}\\bpara (?:fechar|encerrar|cancelar|resolver) (?:o |seu )?(?:caso|chamado|ticket|protocolo|reclamação|contestação)\\b'),
       L('fr', '\\bcode\\b[^.!?\\n]{0,40}\\bpour (?:clôturer|fermer|annuler|résoudre) (?:le |votre |ce )?(?:dossier|ticket|litige|cas|signalement)\\b'),
@@ -730,6 +736,88 @@ export const PAGE_RULES: readonly RuleDef[] = [
       L('ur', '(?:کیس|شکایت|ٹکٹ)[^۔!?\\n]{0,20}(?:بند|منسوخ) کرنے کے لیے[^۔!?\\n]{0,20}(?:کوڈ|او ٹی پی)'),
     ],
     advice: ['advice.page.code-relay'],
+  },
+  {
+    // 0.1.26. Context only: the page asks for a one-time code, says it sent one, or says your bank will send one.
+    // Honest sign-in pages say this every day; it counts only with a card form and a toll, fine or parcel story.
+    id: 'page.code-relay.otp-ask',
+    analyzer: 'page',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks for a one-time code',
+    detail: 'The page asks you to type a verification code, a one-time password or a code sent by text message.',
+    tags: ['otp-ask'],
+    patterns: [
+      L('en', '\\b(?:enter|type|input|provide|submit)\\b[^.!?\\n]{0,30}\\b(?:(?:\\d-digit |six-digit |4-digit )?(?:verification|one[- ]time|otp|sms|text message|activation|confirmation|authori[sz]ation) (?:code|pass ?code|password)|otp|passcode)\\b|\\b(?:we(?:\'ve| have)?|has been|was|have been) sent (?:you )?(?:a |an |the )?(?:\\d-digit |6-digit )?(?:verification |one[- ]time |otp |sms )?(?:code|otp|passcode)\\b[^.!?\\n]{0,40}\\b(?:phone|mobile|number|sms|text)\\b|\\byour (?:bank|card issuer|card provider|financial institution) (?:will|may|is going to) (?:send|text)\\b[^.!?\\n]{0,30}\\b(?:code|otp|passcode)\\b'),
+      L('es', '\\b(?:introduce|introduzca|ingresa|ingrese|escribe|escriba)\\b[^.!?\\n]{0,30}\\b(?:código (?:de )?(?:verificación|sms|otp|confirmación)|clave (?:dinámica|otp)|otp)\\b|\\bte (?:hemos )?enviado un código\\b|\\btu banco te enviará\\b[^.!?\\n]{0,30}\\bcódigo\\b'),
+      L('pt', '\\b(?:digite|insira|informe)\\b[^.!?\\n]{0,30}\\b(?:código (?:de )?(?:verificação|sms|confirmação)|token|otp)\\b|\\benviamos um código\\b|\\bseu banco (?:vai|irá) enviar\\b[^.!?\\n]{0,30}\\bcódigo\\b'),
+      L('fr', '\\b(?:saisissez|entrez|saisir|renseignez)\\b[^.!?\\n]{0,30}\\b(?:code (?:de )?(?:vérification|confirmation|validation)|code reçu par sms|code sms|otp)\\b|\\bnous (?:vous )?avons envoyé un code\\b|\\bvotre banque (?:va|vous) (?:vous )?envoyer\\b[^.!?\\n]{0,30}\\bcode\\b'),
+      L('id', '\\b(?:masukkan|ketik)\\b[^.!?\\n]{0,30}\\b(?:kode (?:otp|verifikasi|sms)|otp)\\b|\\bkami (?:telah )?mengirim(?:kan)? kode\\b'),
+      L('de', '\\b(?:geben sie|gib)\\b[^.!?\\n]{0,30}\\b(?:bestätigungscode|verifizierungscode|sms-code|einmalcode)\\b|\\bwir haben (?:ihnen |dir )?einen code gesendet\\b'),
+      L('it', '\\b(?:inserisci|inserire|digita)\\b[^.!?\\n]{0,30}\\b(?:codice (?:di )?(?:verifica|conferma|sms|otp)|otp)\\b|\\bti abbiamo inviato un codice\\b'),
+      L('nl', '\\b(?:voer|vul)\\b[^.!?\\n]{0,30}\\b(?:verificatiecode|sms-code|bevestigingscode)\\b'),
+    ],
+  },
+  {
+    // 0.1.26. Context only: card fields (the browser extension adds the boxes' placeholders to the text).
+    id: 'page.code-relay.card-form',
+    analyzer: 'page',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Card form',
+    detail: 'The page asks for card details.',
+    tags: ['card-form'],
+    patterns: [
+      L('en', '\\b(?:card ?number|credit card number|debit card number|cvv2?|cvc2?|expiry date|expiration date|name on (?:the )?card|cardholder name)\\b'),
+      L('es', '\\b(?:número de (?:la )?tarjeta|cvv|fecha de (?:caducidad|vencimiento)|titular de la tarjeta)\\b'),
+      L('pt', '\\b(?:número do cartão|cvv|data de validade|nome (?:impresso )?no cartão)\\b'),
+      L('fr', '\\b(?:numéro de (?:la )?carte|cryptogramme|cvv|date d\'expiration|titulaire de la carte)\\b'),
+      L('id', '\\b(?:nomor kartu|cvv|masa berlaku kartu|tanggal kedaluwarsa)\\b'),
+      L('de', '\\b(?:kartennummer|prüfnummer|ablaufdatum|karteninhaber)\\b'),
+      L('it', '\\b(?:numero (?:della )?carta|data di scadenza|titolare della carta)\\b'),
+      L('nl', '\\b(?:kaartnummer|vervaldatum|kaarthouder)\\b'),
+    ],
+  },
+  {
+    // 0.1.26. Context only: the stories of toll, fine and parcel kits (Lighthouse, Darcula, Lucid). Narrower than
+    // fee-story: no plain "shipping fee" or "delivery charge", which every honest checkout shows.
+    id: 'page.code-relay.toll-story',
+    analyzer: 'page',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Toll, fine or held-parcel story',
+    detail: 'The page is about an unpaid toll, a fine, or a parcel that is held until you pay.',
+    tags: ['toll-story'],
+    patterns: [
+      L('en', '\\b(?:unpaid tolls?|outstanding tolls?|toll (?:balance|charges?|violation|invoice|notice|payment|bill)|e-?zpass|sunpass|fastrak|txtag|i-?pass|peach pass|ez ?tag|linkt|congestion charge|dart charge|parking (?:fine|ticket|penalty)|traffic (?:fine|violation|ticket)|penalty (?:notice|charge)|unpaid (?:fine|invoice|balance)|redelivery|re-delivery|customs (?:fee|duty|charges?|clearance)|(?:package|parcel|shipment) (?:is |was |has been )?(?:held|on hold|could not be delivered|undeliverable|returned|suspended)|address (?:is )?(?:incomplete|incorrect|invalid)|delivery (?:attempt failed|failed|was unsuccessful))\\b'),
+      L('es', '\\b(?:peaje|multa|paquete (?:retenido|en espera|no entregado)|aduana|tasa de (?:entrega|aduana)|dirección incompleta|reenvío)\\b'),
+      L('pt', '\\b(?:pedágio|portagem|multa|encomenda (?:retida|pendente|devolvida)|alfândega|taxa (?:de )?(?:entrega|alfândega|importação)|reenvio)\\b'),
+      L('fr', '\\b(?:péage|amende|colis (?:en attente|retenu|bloqué)|frais de (?:douane|réexpédition)|douane|avis de passage)\\b'),
+      L('id', '\\b(?:tagihan tol|denda|paket (?:tertahan|ditahan|gagal dikirim)|bea cukai|biaya kirim ulang)\\b'),
+      L('de', '\\b(?:maut(?:gebühr)?|bußgeld|paket (?:zurückgehalten|nicht zugestellt)|zollgebühr|zustellgebühr)\\b'),
+      L('it', '\\b(?:pedaggio|multa|pacco (?:in giacenza|trattenuto)|dogana|spese di riconsegna)\\b'),
+      L('nl', '\\b(?:tolheffing|boete|pakket (?:vastgehouden|niet bezorgd)|douanekosten|bezorgkosten)\\b'),
+    ],
+  },
+  {
+    // 0.1.26. The code WhatsApp or Telegram sent you belongs in that app only. Delivery of a shop's own code
+    // "on WhatsApp" or "via Telegram" is left out: the app must be the sender ("Telegram sent you").
+    id: 'page.code-relay.app-code',
+    analyzer: 'page',
+    severity: 'medium',
+    weight: 40,
+    title: 'Asks for the code WhatsApp or Telegram sent you',
+    detail: 'The page asks you to type the code that WhatsApp, Telegram or Signal sent you. That code belongs in the app only. Typed into a web page, it lets the page owner sign in to your account on their own device.',
+    tags: ['code-relay', 'app-code'],
+    patterns: [
+      L('en', '\\b(?:enter|type|input|provide|share|send)\\b[^.!?\\n]{0,40}\\b(?:code|login code)\\b[^.!?\\n]{0,30}\\b(?:whatsapp|telegram|signal) (?:has )?(?:just )?(?:sent|sends|gave)\\b|\\b(?:enter|type|input|provide) (?:your |the )?(?:whatsapp|telegram|signal) (?:login|verification|registration|sms) code\\b|\\b(?:enter|type|input|provide)\\b[^.!?\\n]{0,30}\\blogin code (?:you (?:have )?)?received in (?:the )?(?:telegram|whatsapp)\\b'),
+      L('es', '\\b(?:introduce|ingresa|escribe)\\b[^.!?\\n]{0,40}\\bcódigo\\b[^.!?\\n]{0,30}\\bque (?:te )?(?:envió|ha enviado|mandó) (?:whatsapp|telegram)\\b'),
+      L('pt', '\\b(?:digite|insira)\\b[^.!?\\n]{0,40}\\bcódigo\\b[^.!?\\n]{0,30}\\bque o (?:whatsapp|telegram) (?:enviou|mandou)\\b'),
+    ],
+    advice: ['advice.page.code-relay', 'advice.msg.code-linked-devices'],
   },
   {
     id: 'page.combo.code-relay-link',
@@ -775,6 +863,31 @@ export const PAGE_RULES: readonly RuleDef[] = [
     tags: ['combo'],
     when: [['case-code'], ['support-call', 'scare']],
     advice: ['advice.page.code-relay', 'advice.page.no-call'],
+  },
+  {
+    // 0.1.26. Lighthouse and similar kits: the card form, then the code "to verify the card". On honest checkouts the
+    // bank's code box is inside the bank's or payment provider's frame (its text is not part of this page), and
+    // official toll and postal sites do not ask for a text-message code.
+    id: 'page.combo.code-relay-card-otp',
+    analyzer: 'page',
+    severity: 'high',
+    weight: 65,
+    title: 'Toll, fine or parcel page that wants your card and then a code',
+    detail: 'The page tells a toll, fine or held-parcel story, asks for your card, and then asks for a one-time code. Scam sites of this kind pass the code your bank sends straight on: it adds your card to their phone wallet or approves their payment. Do not type the code. If you already did, call the number on the back of your card.',
+    tags: ['combo'],
+    when: [['otp-ask'], ['card-form'], ['toll-story']],
+    advice: ['advice.page.code-relay', 'advice.msg.call-official'],
+  },
+  {
+    id: 'page.combo.code-relay-app',
+    analyzer: 'page',
+    severity: 'high',
+    weight: 65,
+    title: 'Fake "verify to view" page that wants your WhatsApp or Telegram code',
+    detail: 'The page locks a photo, a vote or a gift behind a check and asks for the code WhatsApp or Telegram sent you. With that code the page owner signs in to your account on their own device. Do not type it. If you already did, end every session you do not know (Telegram: Settings, Devices; WhatsApp: Linked devices).',
+    tags: ['combo'],
+    when: [['app-code'], ['view-gate', 'human-check']],
+    advice: ['advice.page.code-relay', 'advice.msg.code-linked-devices'],
   },
   {
     id: 'page.combo.paste-and-run',

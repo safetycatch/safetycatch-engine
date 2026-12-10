@@ -260,6 +260,28 @@ export const RULE_CASES: Record<string, RuleCase> = {
     pos: ['Apple Support. Call 1-888-555-0123. Enter the code we sent to your phone to close the case.'],
     neg: ['Enter the code we sent to your phone to close the case.', { input: 'Apple Support. Call 1-888-555-0123. Enter the code we sent to your phone to close the case.', ctx: { url: 'https://support.apple.com/' } }],
   },
+  // 0.1.26 code relay: card form then a code on toll, fine and parcel pages; codes the chat app sent
+  'page.code-relay.otp-ask': {
+    pos: ['enter the 6-digit verification code.', 'we have sent a verification code to your phone number ending in 4821.', 'your bank will send you a code to verify the card.', 'introduce el código de verificación', 'masukkan kode otp'],
+    neg: ['enter the security code on the back of your card.', 'enter promo code', 'the code is on github.'],
+  },
+  'page.code-relay.card-form': { pos: ['card number', 'expiry date', 'número de tarjeta', 'cardholder name'], neg: ['your loyalty number', 'enter your name'] },
+  'page.code-relay.toll-story': {
+    pos: ['you have an unpaid toll of $6.99', 'e-zpass notice', 'your parcel is held at our depot', 'pay the redelivery fee', 'peaje pendiente'],
+    neg: ['free shipping on orders over $50', 'delivery charge: $4.99', 'track your package'],
+  },
+  'page.code-relay.app-code': {
+    pos: ['Telegram Premium gift! Enter the code Telegram sent you to claim it.', 'Enter your Telegram login code to continue.', 'Enter the login code you received in Telegram.', 'Introduce el código que te envió WhatsApp.'],
+    neg: ['Enter the code we sent on WhatsApp to sign in.', 'Enter the code sent to you via Telegram.', { input: 'Enter the code Telegram sent you.', ctx: { url: 'https://web.telegram.org/' } }],
+  },
+  'page.combo.code-relay-card-otp': {
+    pos: ['Unpaid toll balance $6.99. Card number. CVV. To verify your card, your bank will send you a code. Enter the 6-digit verification code.', 'Your parcel is held. Pay the redelivery fee. Card number. Expiry date. We have sent a verification code to your phone. Enter the verification code.'],
+    neg: ['Checkout. Delivery charge $4.99. Card number. Expiry date. Enter the verification code we sent to your phone to sign in.', 'Unpaid toll balance $6.99. Card number. Pay now.', { input: 'Toll payment. Card number. Enter the verification code.', ctx: { url: 'https://www.dhl.com/' } }],
+  },
+  'page.combo.code-relay-app': {
+    pos: ['Vote for Anna in the contest! Enter the login code you received in Telegram.', 'Claim your gift: enter the code Telegram sent you.'],
+    neg: ['Enter the code Telegram sent you.', 'Vote for your favourite photo of the week.'],
+  },
   'page.support-call': {
     pos: ['call microsoft support now: +1 (888) 555-0100', 'windows helpline 1-888-555-0100', 'appelez le 01 55 55 01 00'],
     neg: ['call us when you are ready', 'support is open 9 to 5'],

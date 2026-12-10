@@ -1150,6 +1150,21 @@
       "attribution": "Yun, J. et al. (2021). Project CredData: A Dataset of Credentials for Research. https://github.com/Samsung/CredData",
       "page": "https://github.com/Samsung/CredData",
       "notes": "The labelled files are fetched from each repository at the commit pinned in snapshot.json (git object ids are the integrity check). Original file contents are scanned, not CredData's obfuscated copies."
+    },
+    {
+      "name": "web-pages",
+      "title": "Common Crawl CC-MAIN-2026-47 plain-text pages (WET), four files: honest web pages for the page rules",
+      "script": "bench/web-pages.ts",
+      "revision": "CC-MAIN-2026-47",
+      "licence": "Common Crawl Terms of Use; each page under its own copyright; fetched for evaluation only, never redistributed",
+      "licenceUrl": "https://commoncrawl.org/terms-of-use",
+      "attribution": "Common Crawl Foundation, crawl CC-MAIN-2026-47 (November 2026). https://commoncrawl.org/",
+      "page": "https://data.commoncrawl.org/crawl-data/CC-MAIN-2026-47/index.html",
+      "notes": "WET files 00000 and 25000 of wet.paths are the dev split (tuning), 50000 and 75000 the test split (run once per release). Only pages whose text has a word for \"code\" are kept, cut to 20,000 characters. Nearly every page on the open web is honest, so a page rule that fires here is counted as a false alarm; a real scam page in the crawl would be counted too, so the number is an upper bound.",
+      "derived": {
+        "dev": "c3f484ada28302ffd2228724098215edd7755460b693deb21dac5f7c5ce93956",
+        "test": "849d67c84574e8c50361cd3c1b0666ed0f911189866447cb3c6daa08bcfcf39c"
+      }
     }
   ]
 }

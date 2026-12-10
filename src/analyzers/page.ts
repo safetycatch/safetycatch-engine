@@ -15,7 +15,7 @@ import { analyzeCommandInternal } from './command.ts';
 
 const INSTRUCTION_TAGS = ['run-dialog', 'win-x', 'terminal', 'file-explorer', 'download-run', 'bypass-warning'];
 /** Tags of the silent code-relay context rules (cleared on a company's own site). */
-const CODE_RELAY_SIGNALS = ['link-steps', 'view-gate', 'phone-entry', 'fee-story'];
+const CODE_RELAY_SIGNALS = ['link-steps', 'view-gate', 'phone-entry', 'fee-story', 'otp-ask', 'card-form', 'toll-story'];
 const MAX_COMMAND_LINES = 40;
 
 /**
@@ -91,5 +91,7 @@ function analyzePageInternal(input: unknown, ctx: PageContext): Verdict {
   }
 
   b.applyCombos(PAGE_RULES);
+  // Both tell the same story (a toll or parcel page that wants the bank's code): keep one, so the level stays high.
+  if (b.has('page.combo.code-relay-bank')) b.remove((f) => f.ruleId === 'page.combo.code-relay-card-otp');
   return b.build();
 }
