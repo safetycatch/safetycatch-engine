@@ -877,6 +877,53 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     ],
     advice: ['advice.msg.never-share-codes'],
   }),
+  // 0.1.24: NFC relay (NFCGate, SuperCard X, RatOn, WindRelay; Kaspersky 2026-01-13, Malwarebytes /
+  // Group-IB 2026-08-13). A fake bank caller or message has the victim install an app, hold the bank
+  // card against the phone and type the PIN, or make the app the default payment app; the card is
+  // then used at a cash machine far away. Wallet apps really do ask for a card tap when a card is
+  // added, so the phrase alone is only low; msg.combo.nfc-relay makes it high.
+  m({
+    id: 'msg.nfc-card-tap',
+    severity: 'low',
+    weight: 20,
+    title: 'Asks you to hold your bank card against your phone',
+    detail: 'The message asks you to tap or hold your bank card against your phone, or to make an app your default payment app. Criminals use this to copy the card into their own phone and take cash out. Only do this in your bank\'s or wallet\'s own app that you opened yourself.',
+    tags: ['nfc-tap'],
+    notAfter: /(?:\bdo not|\bdon'?t|\bnever|\bnunca|\bjamais|\bnão|\bjangan|\bnicht|\bmai\b)[^.!?]{0,30}$/i,
+    patterns: [
+      L('en', '\\b(?:tap|hold|place|put|touch|scan|bring|press)\\b[^.!?]{0,20}\\b(?:bank |debit |credit |atm |payment )?card\\b[^.!?]{0,25}\\b(?:on|against|to|near|behind|at)\\b[^.!?]{0,15}\\b(?:the )?(?:back of )?(?:your |the |this )?(?:phone|mobile|smartphone|handset|device)\\b'),
+      L('en', '\\b(?:set|make|choose|select)\\b[^.!?]{0,30}\\bas (?:your |the )?default (?:payment|tap[- ]to[- ]pay|contactless|nfc|wallet) app\\b'),
+      L('es', '\\b(?:acerque|acerca|acercar|coloque|coloca|pase|pasa|apoye|apoya)\\b[^.!?]{0,20}\\b(?:su |tu |la )?tarjeta\\b[^.!?]{0,30}\\b(?:al|a su|a tu|en el|detr[áa]s del) (?:tel[ée]fono|m[óo]vil|celular|smartphone)\\b'),
+      L('fr', '\\b(?:approchez|approche|posez|pose|placez|place|collez|passez)\\b[^.!?]{0,20}\\b(?:votre |ta |la )?carte\\b[^.!?]{0,30}\\b(?:de|du|contre|sur|derri[èe]re) (?:votre |ton |le )?(?:t[ée]l[ée]phone|smartphone|portable|mobile)\\b'),
+      L('pt', '\\b(?:aproxime|aproxima|encoste|encosta|coloque|coloca|passe|passa)\\b[^.!?]{0,20}\\b(?:o |seu |sua |teu )?cart[ãa]o\\b[^.!?]{0,30}\\b(?:do|no|ao|atr[áa]s do) (?:seu |teu )?(?:celular|telem[óo]vel|telefone|smartphone)\\b'),
+      L('de', '\\b(?:halten sie|halte|legen sie|lege)\\b[^.!?]{0,20}\\b(?:ihre |deine |die )?(?:bank|debit|kredit|giro|ec)?karte\\b[^.!?]{0,30}\\b(?:an|auf|hinter) (?:ihr |dein |das )?(?:handy|smartphone|telefon|mobiltelefon)\\b'),
+      L('it', '\\b(?:avvicina|avvicinate|avvicini|appoggia|appoggiate|appoggi)\\b[^.!?]{0,20}\\b(?:la |tua |sua )?carta\\b[^.!?]{0,30}\\b(?:al|sul|dietro (?:al|il)) (?:tuo |suo )?(?:telefono|cellulare|smartphone)\\b'),
+      L('nl', '\\b(?:houd|leg|tik)\\b[^.!?]{0,20}\\b(?:uw |je |de )?(?:bank|betaal|debit)?pas\\b[^.!?]{0,30}\\b(?:tegen|op|achter) (?:uw |je |de )?(?:telefoon|smartphone|mobiel)\\b'),
+      L('id', '\\b(?:tempelkan|tempel|dekatkan|tap)\\b[^.!?]{0,20}\\bkartu\\b[^.!?]{0,30}\\b(?:ke|pada|di belakang) (?:hp|ponsel|handphone|smartphone)\\b'),
+    ],
+    advice: ['advice.msg.never-share-codes'],
+  }),
+  // Typing the card PIN into an app is normal in a banking app you opened yourself, so this is silent;
+  // it only counts next to a card tap (msg.combo.nfc-relay).
+  m({
+    id: 'msg.pin-in-app',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks you to type your PIN into an app',
+    detail: 'The message asks you to type your card PIN into an app.',
+    tags: ['pin-entry'],
+    patterns: [
+      L('en', '\\b(?:enter|type|input|key in|confirm)\\b[^.!?]{0,15}\\b(?:your |the )?(?:card |atm )?pin\\b[^.!?]{0,20}\\b(?:in|into|on|using)\\b[^.!?]{0,10}\\b(?:the |this |our |that )?app(?:lication)?\\b'),
+      L('es', '\\b(?:introduzca|introduce|ingrese|ingresa|escriba|escribe|teclee|marque)\\b[^.!?]{0,15}\\b(?:su |tu |el )?(?:pin|nip|clave)\\b[^.!?]{0,20}\\ben (?:la )?(?:aplicaci[óo]n|app)\\b'),
+      L('fr', '\\b(?:saisissez|saisis|tapez|tape|entrez|entre|composez)\\b[^.!?]{0,15}\\b(?:votre |ton |le )?(?:code(?: pin| confidentiel| secret)?|pin)\\b[^.!?]{0,20}\\bdans l[’\']?(?:application|appli|app)\\b'),
+      L('pt', '\\b(?:digite|digita|insira|insere|coloque|coloca)\\b[^.!?]{0,15}\\b(?:a |sua |o )?(?:senha|pin)\\b[^.!?]{0,20}\\b(?:no|na) (?:aplicativo|app|aplica[çc][ãa]o)\\b'),
+      L('de', '\\b(?:geben sie|gib)\\b[^.!?]{0,15}\\b(?:ihre |deine |die )?pin\\b[^.!?]{0,20}\\bin (?:der|die|unserer) app\\b'),
+      L('it', '\\b(?:inserisci|inserite|inserisca|digita|digiti)\\b[^.!?]{0,15}\\b(?:il |tuo |suo )?pin\\b[^.!?]{0,20}\\bnell[’\']?(?:app|applicazione)\\b'),
+      L('nl', '\\b(?:voer|vul|typ)\\b[^.!?]{0,15}\\b(?:uw |je |de )?pin(?:code)?\\b[^.!?]{0,20}\\b(?:in|op) (?:de|onze|deze) app\\b'),
+      L('id', '\\b(?:masukkan|ketik|input)\\b[^.!?]{0,15}\\bpin\\b[^.!?]{0,20}\\b(?:di|ke|pada) (?:aplikasi|app)\\b'),
+    ],
+  }),
   m({
     id: 'msg.move-to-chat',
     severity: 'low',
@@ -1430,6 +1477,7 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
   // 0.1.22: fake FTC / FCC / police agents who leave a number ("your phone number has been linked to fraudulent
   // activity ... call us back at ..."). 0.1.21 left these at medium: no combination joined a threat with a number to call.
   m({ id: 'msg.combo.authority-callback', severity: 'high', weight: 60, title: 'Police or government threat plus a number to call', detail: 'The message says the police, a court or a government agency is after you, or that your number or ID is linked to a crime, and asks you to call a number it gives. Real agencies do not threaten you by text. The person who answers asks for money, gift cards or your ID details. Look up the agency\'s number yourself.', tags: ['combo'], when: [['authority'], ['callback']], advice: ['advice.msg.call-back'] }),
+  m({ id: 'msg.combo.nfc-relay', severity: 'high', weight: 65, title: 'Card tap on your phone, with an app, a PIN or a call', detail: 'The message asks you to hold your bank card against your phone together with installing an app, typing your PIN, calling a number or a warning about your account. This is the "NFC relay" trick: your card is copied into the criminal\'s phone and used at a cash machine. Banks never ask for this. Do not tap the card; call your bank on the number printed on the card.', tags: ['combo'], when: [['nfc-tap'], ['apk', 'pin-entry', 'credential-request', 'callback', 'bank-coaching', 'account-threat', 'authority']], advice: ['advice.msg.never-share-codes', 'advice.msg.call-back'] }),
   // 0.1.23 (fake INPS / app IO updates that install the Mirax banking trojan, CERT-AGID Nov 2026): "download / update
   // the app" with a link to a site that is not the agency's, in a message about a fine, tax, benefit or account problem.
   m({ id: 'msg.combo.app-download-lure', severity: 'high', weight: 65, title: 'Asks you to install an app from a link', detail: 'The message asks you to download or update an app from a link that is not an app store, together with a story about a fine, a tax refund, a benefit or a problem with your account. Fake "official apps" from such links read your text messages and empty bank accounts. Install apps only from Google Play or the App Store.', tags: ['combo'], when: [['app-download'], ['link-unofficial'], ['gov-fine', 'tax-refund', 'gov-agency', 'authority', 'account-threat', 'delivery', 'toll']], advice: ['advice.msg.dont-click'] }),

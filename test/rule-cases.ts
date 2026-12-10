@@ -585,6 +585,9 @@ export const RULE_CASES: Record<string, RuleCase> = {
   'msg.authority-threat': { pos: ['There is an arrest warrant in your name', 'Your phone number has been linked to fraudulent activity overseas.','Op 6 mei zal de gerechtsdeurwaarder conservatoir beslag leggen', 'Uw openstaande schuld van EUR 429,00 is na meerdere herinneringen niet voldaan. Betaal nu'], neg: ['De deur was dicht', 'Ik heb geen schulden meer', 'The police station is closed on Sunday', 'Your Aadhaar was used for authentication on 03-12-2026 at 10:15.'] },
   'msg.remote-access': { pos: ['Please install AnyDesk so I can help you'], neg: ['Please install the update'] },
   'msg.credential-request': { pos: ['Reply with your password to confirm', 'Aviso de expiración de credenciales Office365. Pinche en el enlace para desbloquear su contraseña'], neg: ['Never share your password', 'We will never ask you to send your card number by text.'] },
+  'msg.nfc-card-tap': { pos: ['Tap your debit card on the back of your phone to verify it'], neg: ['Pay by holding your phone near the card reader'] },
+  'msg.pin-in-app': { pos: ['enter your card pin in the app'], neg: ['your pin was changed'] },
+  'msg.combo.nfc-relay': { pos: ['Install the Card Protect app, then hold your card against your phone and enter your PIN in the app'], neg: ['To add your card to Google Wallet, tap your card on the back of your phone'] },
   'msg.card-pin-request': {
     pos: [
       'Your bank account has been blocked. Send your ATM card number and PIN to this number right away',
