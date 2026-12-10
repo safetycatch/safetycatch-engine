@@ -1,0 +1,6 @@
+web pages (Common Crawl CC-MAIN-2026-47), split test, engine 0.1.26
+  pages read 43200, with a code word 4266
+  code-relay warnings: 1 pages (0.023% of pages with a code word)
+    page.code-relay.link-code: 1
+  any page warning at medium or above: 10 pages
+  time: 20628 ms (4.84 ms per page)

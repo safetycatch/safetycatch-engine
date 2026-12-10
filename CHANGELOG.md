@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.26] - 2026-12-11
+
+Code-relay pages, second pass: more of the wording scam pages use, checked against honest pages that also ask for codes, and a new benchmark of honest web pages. Page rules only; message, link and command results are unchanged.
+
+### Added
+
+- **Card form, then a code, on a toll, fine or parcel page** (`page.combo.code-relay-card-otp`, high). Lighthouse-style kits ask for the card and then for the code "to verify the card" or "to confirm the payment", often without saying that the bank sent it ("we have sent a verification code to your phone ending in 4821", "your bank will send you a code"). Three new context rules count together: `page.code-relay.otp-ask` (asks for a one-time code, says it sent one, or says your bank will send one), `page.code-relay.card-form` (card fields) and `page.code-relay.toll-story` (unpaid toll, fine, parcel held, redelivery, customs; narrower than `fee-story`, so an ordinary checkout's "shipping fee" does not count). Research (2026-12-11): on honest checkouts the bank's code box is inside the bank's or the payment provider's frame, whose text is not part of the shop's page, and official toll and postal sites do not ask for a text-message code. When `page.combo.code-relay-bank` also fires, only that one is kept, so the page stays high instead of adding up to critical.
+- **The code WhatsApp or Telegram sent you** (`page.code-relay.app-code`, medium; `page.combo.code-relay-app`, high with a "verify to view", vote or gift gate). "Enter the code Telegram sent you", "Enter your Telegram login code", "the login code you received in Telegram". A shop's own code delivered "on WhatsApp" or "via Telegram" does not count: the app must be the sender.
+- **More GhostPairing and support wording.** "enter this in WhatsApp to confirm the login" (Gen Digital), "Connected devices" (the kits' name for Linked devices), "link device via phone number"; gates "found your photo", "continue viewing", "vote verification", "claim your gift"; a code "to cancel the transaction / stop the withdrawal / block the intruder", "give the agent the code", and the reason-first "To stop the transaction, provide the verification code".
+- **`bench/web-pages.ts`** (`pnpm run bench:web-pages`): plain text of real web pages from Common Crawl (crawl CC-MAIN-2026-47, four pinned WET files, 86,261 pages, of which 8,660 mention a code), split into dev and test files. The first benchmark for page rules on honest pages; results in BENCHMARKS.md.
+
+### Changed
+
+- `page.code-relay.bank-code` also reads "the OTP from your bank", "sent by your financial institution" and "required by your bank", and no longer fires when "never", "do not" or "no one" comes earlier in the sentence (safety advice: "never share one-time passwords from your bank").
+- `page.code-relay.link-code` no longer reads "Enter the code sent to you … Sent on WhatsApp" (a shop's sign-in code that arrives on WhatsApp) as "type this code into WhatsApp". This was the only code-relay false alarm on the dev pages (4 pages of one shop).
+
+### Known limits
+
+- Indian "native OTP" checkouts put the real bank code box on the shop's own page. Without a toll, fine or parcel story they stay quiet; a shop page that also says "customs fee" would be warned.
+- Kits show much of their text as pictures, and the code step's exact wording was not found as text in any public write-up; the new patterns follow the reported phrases. Non-English patterns need native review.
+
 ## [0.1.25] - 2026-12-11
 
 Code-relay guard: what a security code is really for. Lighthouse toll and parcel kits, WhatsApp "GhostPairing" (Gen Digital, December 2025) and fake Apple support all end the same way: the victim types a genuine code into the criminal's page, and the code adds their card to the criminal's phone wallet, links the criminal's browser to their WhatsApp or signs the criminal in. The criminal controls the story, but the company's own message says what the code does. Tuned on the dev half only, then frozen; test, held-out and PhreshPhish test run once (BENCHMARKS.md).

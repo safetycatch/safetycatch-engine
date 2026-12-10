@@ -4,6 +4,23 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.26 (2026-12-11): code-relay pages on honest web pages
+
+New benchmark `bench/web-pages.ts`: the plain text of real web pages from Common Crawl (crawl CC-MAIN-2026-47, November 2026). WET files 00000 and 25000 of `wet.paths` are the dev split (43,061 pages), 50000 and 75000 the test split (43,200 pages). Only pages that mention a code are kept (4,394 dev, 4,266 test), cut to 20,000 characters as the extension does. Nearly all pages on the open web are honest, so a warning here counts as a false alarm (an upper bound: a real scam page in the crawl would count too).
+
+Rules were tuned on the dev split only, frozen (commit 5b277a9, `src/` SHA-256 ed039988…), then the test split was run once. The test-split warnings were counted, not read.
+
+| Split | Pages with a code word | 0.1.25 code-relay warnings | 0.1.26 code-relay warnings | Any page warning at medium or above (0.1.26) |
+|---|---:|---:|---:|---:|
+| dev | 4,394 | 4 (one eSIM shop: "Sent on WhatsApp") | 0 | 8 |
+| test | 4,266 | 1 (`link-code`) | 1 (`link-code`, the same rule as 0.1.25) | 10 |
+
+So the new rules added no warning on the test pages; the one left is from a 0.1.25 rule. Dev tuning: the eSIM shop fix and the "never share the OTP from your bank" guard (an article about scams). Time per page with a code word: about 5 ms (0.1.25: 3 to 5 ms on the same machine, noisy); `bench:perf` p95 for `analyzePageText` 0.7 ms.
+
+What this does not measure: how many real code-relay pages are caught. No public set of such pages exists as text; `test/research-0.1.26.test.ts` holds 9 pages written in the reported wording and 11 honest look-alikes (Indian native OTP, Apple Support PIN, T-Mobile port-out PIN, DHL duties, Telegram Web, safety advice). The URL, message and command benchmarks do not run page rules and were not run again; message, link and command rules are unchanged.
+
+Results: `bench/results/web-pages-{dev,test}-0.1.26.{json,txt}`.
+
 ## 0.1.25 (2026-12-11): what a security code is for
 
 A code-purpose reader, eight `msg.code.*` findings, three code-relay page rules with four combinations and four silent signals, and one fix (CHANGELOG): a genuine wallet code with "if you did not request this, call ..." is no longer an account scare. Tuned on the dev half, frozen at commit `e492d1c` (`src/` SHA-256 `3076ac3e…bc51`), then test, held-out and PhreshPhish test run once.

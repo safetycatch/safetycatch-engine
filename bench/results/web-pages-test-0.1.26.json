@@ -1,0 +1,11 @@
+{
+  "engine": "0.1.26",
+  "split": "test",
+  "total": 43200,
+  "kept": 4266,
+  "relay": 1,
+  "byRule": {
+    "page.code-relay.link-code": 1
+  },
+  "medium": 10
+}
