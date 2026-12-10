@@ -16,6 +16,7 @@ export const ADVICE_EN: Readonly<Record<string, string>> = {
   'advice.cmd.installer': "Installer commands are normal for developer tools. Run it only if you copied it from the project's official website yourself.",
   'advice.page.close': 'Close this page. Do not follow its keyboard steps.',
   'advice.page.no-call': 'Do not call the number and do not let anyone connect to your computer. Real warnings from Windows, Apple or your antivirus never show a phone number.',
+  'advice.page.code-relay': 'Do not type a code from your bank, WhatsApp or any other app into this page, and do not type a code this page shows into WhatsApp. A code only does what the company\'s own message says it does.',
   'advice.page.close-tab': 'Close the tab. If it will not close, hold the Esc key, or close the whole browser, and do not restore the pages when it reopens.',
   'advice.auth.device-code': 'Only enter a code that your own TV, console or app is showing you right now.',
   'advice.auth.not-sent': 'If someone sent you this link or code, stop. Continuing would let them into your account.',
@@ -47,6 +48,9 @@ export const ADVICE_EN: Readonly<Record<string, string>> = {
   'advice.msg.no-gift-cards': 'No real company or government asks to be paid in gift cards or crypto.',
   'advice.msg.long-con': 'Do not send more money. Try to take out everything you put in; if you are asked to pay first, it is a scam. Show the chat to someone you trust.',
   'advice.msg.caution': 'If a message feels rushed or unusual, stop and check another way before you act.',
+  'advice.msg.code-purpose': 'Use a code only for what the company\'s message says it does. If you were doing something else, such as paying a toll or fee, viewing a photo or closing a case, or someone asked you for it, stop: do not type it or read it out.',
+  'advice.msg.call-official': 'If you need to call, use the number printed on your card or on the company\'s own website, not a number given in a message.',
+  'advice.msg.code-linked-devices': 'To check, open WhatsApp or Telegram on your phone, go to Settings › Linked devices (Devices in Telegram) and log out any device you do not know.',
 };
 
 /** English names for the risk levels. */

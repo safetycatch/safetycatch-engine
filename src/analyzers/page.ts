@@ -1,7 +1,8 @@
 // Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 
-import { platformOf } from '../core/brand-match.ts';
+import { isKnownBrandHost, platformOf } from '../core/brand-match.ts';
+import { hostInfo } from '../core/domain.ts';
 import { levelRank } from '../core/levels.ts';
 import { capInput, firstMatch, normalizeForMatch } from '../core/text.ts';
 import { LONG_TEXT, mayMatchAll, TextIndex } from '../core/prefilter.ts';
@@ -13,6 +14,8 @@ import type { PageContext, RiskLevel, Verdict } from '../types.ts';
 import { analyzeCommandInternal } from './command.ts';
 
 const INSTRUCTION_TAGS = ['run-dialog', 'win-x', 'terminal', 'file-explorer', 'download-run', 'bypass-warning'];
+/** Tags of the silent code-relay context rules (cleared on a company's own site). */
+const CODE_RELAY_SIGNALS = ['link-steps', 'view-gate', 'phone-entry', 'fee-story'];
 const MAX_COMMAND_LINES = 40;
 
 /**
@@ -63,6 +66,12 @@ function analyzePageInternal(input: unknown, ctx: PageContext): Verdict {
   // Instructions on a page anyone can publish (AI chat shares, site builders).
   if (typeof ctx.url === 'string' && ctx.url.length > 0) {
     const parsed = parseUrlLoose(ctx.url);
+    // A company's own site may show its own linking code or ask for the code it sent (web.whatsapp.com, a bank's
+    // 3-D Secure page): code-relay findings are only about other sites.
+    if (parsed && isKnownBrandHost(hostInfo(parsed.url.hostname))) {
+      b.remove((f) => f.ruleId.startsWith('page.code-relay.'));
+      for (const tag of CODE_RELAY_SIGNALS) b.clearTag(tag);
+    }
     if (parsed) {
       const platform = platformOf(parsed.url.hostname, parsed.url.pathname);
       if (platform) {

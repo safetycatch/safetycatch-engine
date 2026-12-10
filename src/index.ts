@@ -78,6 +78,13 @@ export { analyzeDownload } from './analyzers/download.ts';
 /** Check an SMS, chat or email message for scam patterns and check every link in it. */
 export { analyzeMessage } from './analyzers/message.ts';
 
+/**
+ * Read a security-code message ("Your WhatsApp code: 123-456") and say what its code really does: add a card
+ * to a phone wallet, link a device, move the number to a new SIM, approve a payment, reset a password, set up
+ * a chat app, sign in. `analyzeMessage` puts the same answer in `verdict.meta.code`.
+ */
+export { readCodeMessage, type CodeMessage, type CodePurpose } from './analyzers/code.ts';
+
 // Localisation --------------------------------------------------------------
 
 /**

@@ -12,6 +12,7 @@ import { FREE_EMAIL_DOMAINS, SHORTENERS } from '../rules/platforms.ts';
 import { MESSAGE_RULES } from '../rules/message.ts';
 import type { MessageContext, Verdict } from '../types.ts';
 import { analyzeAuthInternal } from './auth.ts';
+import { readCodeInternal } from './code.ts';
 import { analyzeQrInternal } from './qr.ts';
 import { analyzeUrlInternal } from './url.ts';
 
@@ -143,6 +144,19 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
     }
   }
 
+  // A security code from a company: say what it really does (analyzers/code.ts). The company's own "if this was
+  // not you, call us" line is not an account scare, so it no longer joins a number into "account scare plus a
+  // number to call"; the code finding's advice is to call the number on the card instead.
+  const code = readCodeInternal(raw, norm.text);
+  if (code) {
+    b.meta['code'] = { ...code };
+    b.remove((f) => f.ruleId === 'msg.account-threat' && NOT_YOU_RE.test(f.evidence ?? ''));
+    b.add(`msg.code.${code.purpose}`, { evidence: code.code });
+  }
+
   b.applyCombos(MESSAGE_RULES);
   return b.build();
 }
+
+/** The "if this was not you" line companies print under a code ("If you did not request this, call ..."). */
+const NOT_YOU_RE = /^\s*(?:if\b|not you)/i;

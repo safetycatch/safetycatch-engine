@@ -227,6 +227,39 @@ export const RULE_CASES: Record<string, RuleCase> = {
     pos: ['Your computer has been locked', 'Trojan spyware alert - error code #0x80072ee7', 'Windows Defender Security Center', 'Votre ordinateur a été bloqué'],
     neg: ['If your computer is infected, run a full scan', 'Keep your computer safe with updates', 'No viruses were found'],
   },
+  // 0.1.25 code relay
+  'page.code-relay.link-code': {
+    pos: ["Facebook Photo Viewer. Verify to view the photo. Enter your phone number. Open WhatsApp on your phone and enter this code in WhatsApp: K7QX-9M2D", 'Introduce el código en tu WhatsApp para ver la foto.', 'Open WhatsApp and type the code below: 4KD9-2XQ7'],
+    neg: ['Enter the code we sent to your phone.', { input: 'Open WhatsApp on your phone and enter this code in WhatsApp.', ctx: { url: 'https://web.whatsapp.com/' } }],
+  },
+  'page.code-relay.link-steps': { pos: ['tap linked devices, then link a device.', 'choose link with phone number instead.'], neg: ['your devices are up to date.'] },
+  'page.code-relay.view-gate': { pos: ['verify to view the photo.', 'vote for my daughter in the dance contest!', 'log in to view this content.'], neg: ['view the photo gallery.', 'sign in to your account.'] },
+  'page.code-relay.phone-entry': { pos: ['enter your phone number to continue.', 'introduce tu número de teléfono'], neg: ['call our phone number for help.'] },
+  'page.code-relay.bank-code': {
+    pos: ['Your bank has sent a verification code to your phone. Enter the code to complete your toll payment.', 'Enter the code sent by your bank.', 'Introduce el código enviado por tu banco.'],
+    neg: ['Your bank may ask you to confirm this payment with a one-time code.', 'We sent a code to your phone ending 1234.', { input: 'Your bank has sent a verification code. Enter it below.', ctx: { url: 'https://www.chase.com/verify' } }],
+  },
+  'page.code-relay.fee-story': { pos: ['pay your outstanding toll of $4.95', 'card number', 'paga el peaje pendiente'], neg: ['welcome to our bakery.'] },
+  'page.code-relay.case-code': {
+    pos: ['Enter the code we sent to your phone to close the case.', 'Read the code to the advisor to cancel the dispute.', 'Introduce el código para cerrar el caso.'],
+    neg: ['Your case has been closed. No action needed.', 'Enter the code we sent to your phone.'],
+  },
+  'page.combo.code-relay-link': {
+    pos: ["Facebook Photo Viewer. Verify to view the photo. Enter your phone number. Open WhatsApp on your phone and enter this code in WhatsApp: K7QX-9M2D", 'Shared album. Log in to view this content. Open WhatsApp, tap Linked devices, Link a device, Link with phone number instead.'],
+    neg: ['How to use WhatsApp on your computer: open WhatsApp on your phone, tap Linked devices, then Link a device. You can also choose Link with phone number instead.'],
+  },
+  'page.combo.code-relay-phone': {
+    pos: ['Enter your phone number. Then open WhatsApp and enter this code in WhatsApp: K7QX-9M2D'],
+    neg: ['Enter your phone number to get delivery updates.'],
+  },
+  'page.combo.code-relay-bank': {
+    pos: ['E-ZPass: Pay your outstanding toll of $4.95. Your bank has sent a verification code to your phone. Enter the code to complete your toll payment.'],
+    neg: ['Your bank has sent you a verification code. Enter it below to confirm this purchase.', 'Pay your outstanding toll of $4.95 online.'],
+  },
+  'page.combo.code-relay-case': {
+    pos: ['Apple Support. Call 1-888-555-0123. Enter the code we sent to your phone to close the case.'],
+    neg: ['Enter the code we sent to your phone to close the case.', { input: 'Apple Support. Call 1-888-555-0123. Enter the code we sent to your phone to close the case.', ctx: { url: 'https://support.apple.com/' } }],
+  },
   'page.support-call': {
     pos: ['call microsoft support now: +1 (888) 555-0100', 'windows helpline 1-888-555-0100', 'appelez le 01 55 55 01 00'],
     neg: ['call us when you are ready', 'support is open 9 to 5'],
@@ -529,6 +562,39 @@ export const RULE_CASES: Record<string, RuleCase> = {
   'msg.tax-refund': {
     pos: ['You are eligible for a tax refund', 'U ontvangt nog een teruggave van 678,69 euro', 'INPS: Pagamento di 956 EURO fallito per mancanza di aggiornamento dati bancari', 'Pulse aquí para recibir la devolución de 17844 EUR', 'Vous avez droit à un remboursement de 563 euros'],
     neg: ['File your taxes before April', 'INPS: il pagamento della pensione di dicembre sarà disponibile dal 1 dicembre', 'Ik moet mijn belastingaangifte nog doen', 'Domani vado all\'ufficio postale', 'Agencia Tributaria: la devolución de tu declaración de la renta ha sido abonada en tu cuenta.'],
+  },
+  // 0.1.25 code purpose (analyzers/code.ts)
+  'msg.code.wallet': {
+    pos: ['Chase: Your one-time code to add your card ending 4821 to Apple Pay is 382910. Never share this code.', 'Use code 482913 to verify your card for Google Wallet.', 'Código 482913 para añadir tu tarjeta a la billetera digital. No lo compartas.'],
+    neg: ['Your verification code is 482913.', 'You can now pay with Apple Pay in our shop.'],
+  },
+  'msg.code.device-link': {
+    pos: ['Use 4821-7730 to link a new device to your WhatsApp account. Never share this code.', 'Your code to log in on a new device is 55821.'],
+    neg: ['Your WhatsApp code: 123-456. Don\'t share this code with others', 'Open Linked devices to see your sessions.'],
+  },
+  'msg.code.sim-change': {
+    pos: ['Your SIM swap verification code is 830412. Do not share it.', 'Use code 448812 to confirm the transfer of your number to a new eSIM.'],
+    neg: ['Your verification code is 830412.', 'Top up your SIM today and get 5 GB free.'],
+  },
+  'msg.code.payment': {
+    pos: ['OTP for txn of Rs 5,000.00 at AMAZON on HDFC Bank card xx1234 is 482913. Do not share it with anyone.', 'Your 3-D Secure code for a purchase of EUR 49.99 at SHOPNAME is 552910.'],
+    neg: ['Your payment of $49.99 was received. Order 12345678.', 'Your verification code is 482913.'],
+  },
+  'msg.code.reset': {
+    pos: ['482913 is your Microsoft account password reset code', 'Use 771204 to reset your password. Do not share this code.'],
+    neg: ['Your password was changed yesterday.', 'Your verification code is 482913.'],
+  },
+  'msg.code.register': {
+    pos: ["Your WhatsApp code: 123-456. Don't share this code with others", 'Tu código de WhatsApp: 123-456. No compartas este código con nadie.', 'Your Signal verification code: 482-913'],
+    neg: ['Your verification code is 482913.', 'Message me on WhatsApp at 3pm.'],
+  },
+  'msg.code.sign-in': {
+    pos: ['G-123456 is your Google verification code.', 'Your Apple Account code is: 123456. Do not share it with anyone.', 'Telegram code: 12345. Do not give this code to anyone.'],
+    neg: ['Your verification code is 482913.', 'Sign in to see your new offers.'],
+  },
+  'msg.code.generic': {
+    pos: ['Your verification code is 482913. Do not share it.', 'Uw verificatiecode is 482913. Deel deze code met niemand.'],
+    neg: ['Use promo code 2024 for 20% off today!', 'Your parcel will arrive Tuesday. Pin code 110001.', 'G-123456 is your Google verification code.'],
   },
   'msg.otp-request': { pos: ['Please send me the code you received', 'I sent you a code by mistake, can you forward the code to me'], neg:['Your code is 1234. Do not share this code with anyone.', 'Never share your OTP'] },
   'msg.gift-card': { pos: ['Buy two Google Play gift cards and send me the codes'], neg: ['Thanks for the gift card!'] },
