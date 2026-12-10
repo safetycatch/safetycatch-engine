@@ -1,0 +1,52 @@
+SafetyCatch engine 0.1.24 on PhreshPhish (official test split, revision eca603e0ecd4), 2026-12-10. URL string only; flagged = level medium or above.
+
+| Set | Positives | Negatives | TP | FP | FN | Precision (95% CI) | Recall (95% CI) | FPR (95% CI) | F1 | Average precision | TPR at FPR ≤1% | TPR at FPR ≤0.1% |
+|---|---:|---:|---:|---:|---:|---|---|---|---:|---:|---:|---:|
+| Test split, all samples | 76800 | 91260 | 5999 | 102 | 70801 | 98.3% (98.0%–98.6%) | 7.8% (7.6%–8.0%) | 0.11% (0.09%–0.14%) | 0.145 | 0.708 | 14.7% (score ≥ 16) | 3.1% (score ≥ 36) |
+| Full benchmark (benign.txt + phish.txt) | 28476 | 90262 | 1058 | 102 | 27418 | 91.2% (89.4%–92.7%) | 3.7% (3.5%–3.9%) | 0.11% (0.09%–0.14%) | 0.071 | 0.556 | 6.7% (score ≥ 16) | 2.7% (score ≥ 36) |
+
+#### Benchmarks at a fixed phishing base rate (mean over the benchmarks of a folder, 95% bootstrap interval)
+
+| Base rate | Benchmarks | Phishing pages each | Average precision | Precision of a warning | Recall |
+|---|---:|---:|---|---|---|
+| 0.05% (benchmark-005) | 586 | 45 | 0.008 (0.007–0.008) | 1.6% (1.5%–1.7%) | 3.7% (3.5%–4.0%) |
+| 0.10% (benchmark-010) | 296 | 90 | 0.013 (0.012–0.013) | 3.2% (3.0%–3.3%) | 3.7% (3.5%–4.0%) |
+| 0.50% (benchmark-050) | 59 | 453 | 0.052 (0.050–0.053) | 14.1% (13.6%–14.7%) | 3.7% (3.6%–3.9%) |
+| 1.00% (benchmark-100) | 29 | 911 | 0.093 (0.091–0.095) | 24.9% (23.7%–26.0%) | 3.7% (3.5%–4.0%) |
+| 5.00% (benchmark-500) | 5 | 4751 | 0.282 (0.275–0.286) | 63.2% (62.0%–64.7%) | 3.7% (3.5%–3.9%) |
+
+#### By page language (languages with at least 300 phishing pages)
+
+| Language | Phishing | Benign | Recall (95% CI) | FPR (95% CI) |
+|---|---:|---:|---|---|
+| en | 52191 | 81027 | 8.6% (8.4%–8.8%) | 0.11% (0.09%–0.13%) |
+| ja | 5606 | 3961 | 1.1% (0.9%–1.4%) | 0.13% (0.05%–0.30%) |
+| (none) | 4413 | 1371 | 4.8% (4.2%–5.5%) | 0.15% (0.04%–0.53%) |
+| fr | 4568 | 754 | 13.9% (12.9%–14.9%) | 0.27% (0.07%–0.96%) |
+| de | 3046 | 320 | 2.1% (1.7%–2.7%) | 0.00% (0.00%–1.19%) |
+| it | 918 | 1712 | 0.5% (0.2%–1.3%) | 0.18% (0.06%–0.51%) |
+| es | 2141 | 414 | 15.9% (14.4%–17.5%) | 0.48% (0.13%–1.74%) |
+| nl | 520 | 451 | 5.2% (3.6%–7.4%) | 0.00% (0.00%–0.84%) |
+| da | 851 | 45 | 1.9% (1.2%–3.0%) | 0.00% (0.00%–7.87%) |
+
+#### Most common rule sets (rule ids only)
+- missed phishing pages:
+  - 37319 × (no finding)
+  - 11877 × url.ugc-platform
+  - 6058 × url.insecure-http
+  - 5636 × url.risky-tld
+  - 1362 × url.brand-in-path url.insecure-http
+  - 1347 × url.credential-words
+  - 1250 × url.insecure-http url.risky-tld
+  - 797 × url.brand-in-path
+- false alarms on benign pages:
+  - 48 × url.brand-in-domain
+  - 13 × url.brand-tld-swap
+  - 11 × url.brand-in-path
+  - 9 × url.brand-in-subdomain
+  - 8 × url.lookalike-domain
+  - 3 × url.brand-in-domain url.insecure-http
+  - 2 × url.brand-domain-in-subdomain
+  - 2 × url.executable-path url.insecure-http
+
+168060 checks in 46.0 s; mean / p95 per check 273 / 515 µs. Machine: Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz, Node v24.14.0.

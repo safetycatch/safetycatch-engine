@@ -1,4 +1,4 @@
-{"engine":"0.1.23","format":"inputs maps each input id to its non-trivial verdicts, one string per analyzer: \"<analyzer> <level> <score> <sorted rule ids>\". An analyzer that is not listed returned level safe, score 0 and no findings.","inputs":{
+{"engine":"0.1.24","format":"inputs maps each input id to its non-trivial verdicts, one string per analyzer: \"<analyzer> <level> <score> <sorted rule ids>\". An analyzer that is not listed returned level safe, score 0 and no findings.","inputs":{
 "bait/command/00505d8805fb95":["auth low 15 url.unparseable","url low 24 url.unparseable url.very-long"],
 "bait/command/0054d8ddabdb45":["message low 10 url.very-long","qr low 19 url.insecure-http url.very-long","url low 19 url.insecure-http url.very-long"],
 "bait/command/00cffffc1c8e61":["auth low 15 url.unparseable","url low 24 url.unparseable url.very-long"],

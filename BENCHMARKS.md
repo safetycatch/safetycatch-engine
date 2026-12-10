@@ -4,6 +4,19 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.24 (2026-12-10): card taps on your phone (NFC relay)
+
+Two new rules and one silent signal (CHANGELOG): "hold your card against your phone" in eight languages, high when it comes with an app, a PIN, a number to call or an account scare. Tuned on the dev half, frozen at commit `44e0dc4` (`src/` SHA-256 `5a3e1082…3004`), then test, held-out and PhreshPhish test run once.
+
+| | 0.1.23 | 0.1.24 |
+|---|---:|---:|
+| Every count on the dev, test and held-out halves and PhreshPhish test | | unchanged |
+
+- **No new false alarm** on any honest set.
+- **No measured gain.** None of the public message sets has an NFC relay text (IMC25 masks links and numbers, and the other sets are older than these scams). The evidence is `test/research-0.1.24.test.ts` and the rule cases.
+
+Raw numbers: `bench/results/test-0.1.24.txt`, `holdout-0.1.24.txt`, `phreshphish-0.1.24.txt` (the printed reports; this run was not started with `--json`, and the numbers were not run again to make one).
+
 ## 0.1.23 (2026-12-10): a fifth research review
 
 Fourteen new rules and wider patterns (CHANGELOG): fake official-app updates, zip files named like official notices, "pay one cent to verify", parcel-reshipping jobs, "duplicate charge" alerts, pension and benefit threats, the iDEAL-to-Wero switch, commands that redirect or write AI-agent settings, and cheat pages that side-load browser extensions. Tuned on the dev half (and the PhreshPhish train split for one link change that was then dropped), frozen at commit `72713c7` (`src/` SHA-256 `34449b95…391f`), then test, held-out and PhreshPhish test run once.

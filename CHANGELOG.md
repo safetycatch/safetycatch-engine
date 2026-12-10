@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.24] - 2026-12-10
+
+Sixth research review: "tap your card on your phone" NFC relay scams (NFCGate, SuperCard X and RatOn, Kaspersky 13 January 2026; WindRelay, Malwarebytes and Group-IB 13 August 2026). A fake bank caller or text has the victim install an app, hold their bank card against the phone and type the PIN; the card is then copied to the criminal's phone and used at a cash machine far away. Tuned on the dev half only, then frozen; test, held-out and PhreshPhish test run once (BENCHMARKS.md).
+
+### Added: scam texts
+
+- **Card tap on your phone** (`msg.nfc-card-tap`, low): "tap / hold your card on the back of your phone" in English, Spanish, French, Portuguese, German, Italian, Dutch and Indonesian, and "set … as your default payment app". Low on its own, because wallet apps really ask for a card tap when a card is added; "do not tap your card on your phone" stays quiet.
+- **NFC relay** (`msg.combo.nfc-relay`, high): the card tap together with installing an app, typing the PIN into an app, a number to call, bank coaching, an account scare or an authority threat.
+- New silent signal `msg.pin-in-app` ("enter your PIN in the app", eight languages); it counts only next to a card tap.
+- Titles and explanations of the two new warnings translated in all seven languages.
+
+No public data set has these texts, so the evidence is `test/research-0.1.24.test.ts` (texts written from the vendors' descriptions, plus honest wallet and bank texts that must stay quiet or low) and the rule cases.
+
 ## [0.1.23] - 2026-12-10
 
 Fifth research review: scam texts reported from August to December 2026 (fake "duplicate charge" alerts, fake INPS and app IO updates that install the Mirax banking trojan, Dutch pension and iDEAL-to-Wero texts, the I4C "boss scam" zip files, "pay one cent to verify", parcel-reshipping jobs), Microsoft's 8 December ClickFix report and the Mini Shai-Hulud worm (AI-agent settings), and Check Point's 4 December report on cheat pages that install cookie-stealing extensions. Tuned on the dev half only, then frozen; test, held-out and PhreshPhish test run once (BENCHMARKS.md).
