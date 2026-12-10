@@ -4,6 +4,22 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.25 (2026-12-11): what a security code is for
+
+A code-purpose reader, eight `msg.code.*` findings, three code-relay page rules with four combinations and four silent signals, and one fix (CHANGELOG): a genuine wallet code with "if you did not request this, call ..." is no longer an account scare. Tuned on the dev half, frozen at commit `e492d1c` (`src/` SHA-256 `3076ac3e…bc51`), then test, held-out and PhreshPhish test run once.
+
+| | 0.1.24 | 0.1.25 |
+|---|---:|---:|
+| IMC25 scam reports flagged, test half (of 12,307) | 4,217 | 4,215 |
+| Every other count on the dev, test and held-out halves and PhreshPhish test | | unchanged |
+
+- **No new false alarm** on any honest set, including the hand-written honest service messages (still 5 of 116 flagged).
+- **Two IMC25 scam reports on the test half are no longer flagged** (34.3% → 34.2% of reports). The misses were not read, as the protocol requires; the likely cause is the fix above, which no longer counts "if you did not request this" as an account scare when the message also carries a recognised code. A scam that copies a code message and adds a number to call can therefore lose the "account scare plus a number to call" warning. The held-out half did not change.
+- **No measured gain.** None of the public sets has a code-relay page or a wallet-code text. The evidence is `test/research-0.1.25.test.ts` and the rule cases.
+- **Speed.** Message checks on the dev half took about as long as with 0.1.24 (UCI SMS mean 387 µs against 338 µs, Indonesian SMS 354 against 596; the machine was not otherwise idle). The reader looks for a code-shaped number first and reads the code words only around it.
+
+Raw numbers: `bench/results/test-0.1.25.json`, `holdout-0.1.25.json`, `phreshphish-0.1.25.json` (and the printed reports next to them).
+
 ## 0.1.24 (2026-12-10): card taps on your phone (NFC relay)
 
 Two new rules and one silent signal (CHANGELOG): "hold your card against your phone" in eight languages, high when it comes with an app, a PIN, a number to call or an account scare. Tuned on the dev half, frozen at commit `44e0dc4` (`src/` SHA-256 `5a3e1082…3004`), then test, held-out and PhreshPhish test run once.

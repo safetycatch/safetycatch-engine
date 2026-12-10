@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.25] - 2026-12-11
+
+Code-relay guard: what a security code is really for. Lighthouse toll and parcel kits, WhatsApp "GhostPairing" (Gen Digital, December 2025) and fake Apple support all end the same way: the victim types a genuine code into the criminal's page, and the code adds their card to the criminal's phone wallet, links the criminal's browser to their WhatsApp or signs the criminal in. The criminal controls the story, but the company's own message says what the code does. Tuned on the dev half only, then frozen; test, held-out and PhreshPhish test run once (BENCHMARKS.md).
+
+### Added: what a code is for
+
+- **`readCodeMessage(text)`** (new export) reads a security-code message and returns `{ purpose, issuer?, code?, doNotShare, cardEnding?, amount?, merchant?, boundDomain? }`. Purposes: `wallet` (add a card to Apple Pay, Google Wallet, Samsung Wallet, ...), `sim-change`, `device-link`, `payment`, `reset`, `register` (set up WhatsApp or Signal with your number), `sign-in` and `generic`. Phrase tables in eight languages (`src/rules/code-purpose.ts`, CC-BY-4.0; non-English machine-written). Promo codes, postcodes ("pin code" in India), tracking and order numbers, amounts, times and phone numbers are not read as codes. `analyzeMessage` puts the same object in `verdict.meta.code`.
+- **Code findings** in `analyzeMessage`: `msg.code.wallet`, `msg.code.device-link` and `msg.code.sim-change` are medium even when the message is genuine ("use it only if you are doing this yourself right now"); `msg.code.payment`, `msg.code.reset`, `msg.code.register`, `msg.code.sign-in` and `msg.code.generic` are shown without a warning (level stays "no warning signs").
+- **New advice**: `advice.msg.code-purpose` (use a code only for what the company's message says), `advice.msg.call-official` (call the number printed on your card or on the company's own website), `advice.msg.code-linked-devices` (Settings › Linked devices) and `advice.page.code-relay`.
+- Titles and explanations of the eight message findings, and the four advice lines, translated in all seven languages.
+
+### Added: pages that relay a code
+
+- **`page.code-relay.link-code`** (medium): the page shows a code and tells you to enter it in WhatsApp, Telegram or Signal (eleven languages). High with a "verify to view / vote for" gate (`page.combo.code-relay-link`, also for the Linked devices / "Link with phone number" steps) or after asking for your phone number (`page.combo.code-relay-phone`).
+- **`page.code-relay.bank-code`** (medium): "the code your bank has sent" (past tense: "your bank may send you a code" on an honest checkout stays quiet). High on a toll, fine, parcel or card-form page (`page.combo.code-relay-bank`).
+- **`page.code-relay.case-code`** (medium): "enter the code to close / cancel the case, ticket or dispute". High with a support number or an alarm (`page.combo.code-relay-case`).
+- New silent context signals `page.code-relay.link-steps`, `.view-gate`, `.phone-entry` and `.fee-story`. On a known company's own site (web.whatsapp.com, a bank, support.apple.com) every code-relay finding is dropped.
+
+### Fixed
+
+- **A genuine "add your card to Apple Pay / Google Wallet" code with "if you did not request this, call ..." was rated high** as `msg.combo.threat-callback` with advice about relatives. The company's own "if this was not you" line under a recognised code no longer counts as an account scare; the message is now `msg.code.wallet` (medium) with "call the number printed on your card".
+- `msg.combo.threat-callback`, `msg.combo.charge-callback`, `msg.combo.authority-callback` and `msg.combo.nfc-relay` now give `advice.msg.call-official` instead of `advice.msg.call-back`, whose text is about a relative asking for money from a new number.
+
+The public message sets have no code-relay pages and no wallet-code texts, so the evidence is `test/research-0.1.25.test.ts` (22 code messages in six languages, written from confirmed issuer wording where it could be found, eight relay pages and six honest pages) and the rule cases. On the test split, 2 of 12,307 IMC25 scam reports are no longer flagged (BENCHMARKS.md).
+
 ## [0.1.24] - 2026-12-10
 
 Sixth research review: "tap your card on your phone" NFC relay scams (NFCGate, SuperCard X and RatOn, Kaspersky 13 January 2026; WindRelay, Malwarebytes and Group-IB 13 August 2026). A fake bank caller or text has the victim install an app, hold their bank card against the phone and type the PIN; the card is then copied to the criminal's phone and used at a cash machine far away. Tuned on the dev half only, then frozen; test, held-out and PhreshPhish test run once (BENCHMARKS.md).
