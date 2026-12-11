@@ -1,0 +1,70 @@
+SafetyCatch engine 0.1.28, test split, 2026-12-11. Flagged = level medium or above.
+
+| Dataset | Positives | Negatives | TP | FP | TN | FN | Precision (95% CI) | Recall (95% CI) | FPR (95% CI) | F1 | TPR at FPR ≤1% | TPR at FPR ≤0.1% | µs/check mean / p95 |
+|---|---:|---:|---:|---:|---:|---:|---|---|---|---:|---:|---:|---:|
+| PhiUSIIL (phishing vs legitimate URLs) | 45229 | 67062 | 3686 | 49 | 67013 | 41543 | 98.7% (98.3%–99.0%) | 8.1% (7.9%–8.4%) | 0.07% (0.06%–0.10%) | 0.151 | 85.8% (score ≥ 1) | 44.2% (score ≥ 11) | 389 / 688 |
+| Tranco top 100k home pages (benign) | 0 | 50052 | 0 | 193 | 49859 | 0 | n/a | n/a | 0.39% (0.33%–0.44%) | n/a | n/a | n/a | 324 / 511 |
+| SpamAssassin ham e-mail links (benign) | 0 | 7042 | 0 | 3 | 7039 | 0 | n/a | n/a | 0.04% (0.01%–0.13%) | n/a | n/a | n/a | 406 / 724 |
+| UCI SMS Spam Collection (spam vs ham) | 307 | 2249 | 42 | 3 | 2246 | 265 | 93.3% (82.1%–97.7%) | 13.7% (10.3%–18.0%) | 0.13% (0.05%–0.39%) | 0.239 | 19.9% (score ≥ 1) | 10.7% (score ≥ 31) | 485 / 1117 |
+| Mishra & Soni (smishing vs ham) | 237 | 2399 | 61 | 3 | 2396 | 176 | 95.3% (87.1%–98.4%) | 25.7% (20.6%–31.7%) | 0.13% (0.04%–0.37%) | 0.405 | 40.9% (score ≥ 1) | 22.4% (score ≥ 31) | 375 / 742 |
+| Mishra & Soni (spam only) | 222 | 0 | 4 | 0 | 0 | 218 | 100.0% (51.0%–100.0%) | 1.8% (0.7%–4.5%) | n/a | 0.035 | n/a | n/a | 760 / 1628 |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | 12307 | 0 | 4346 | 0 | 0 | 7961 | 100.0% (99.9%–100.0%) | 35.3% (34.5%–36.2%) | n/a | 0.522 | n/a | n/a | 835 / 1719 |
+| Rahmi & Wibisono Indonesian SMS (fraud vs normal) | 183 | 283 | 89 | 1 | 282 | 94 | 98.9% (94.0%–99.8%) | 48.6% (41.5%–55.8%) | 0.35% (0.06%–1.97%) | 0.652 | 58.5% (score ≥ 1) | 47.0% (score ≥ 42) | 512 / 1216 |
+| Rahmi & Wibisono Indonesian SMS (promotions only, not fraud) | 0 | 129 | 0 | 1 | 128 | 0 | n/a | n/a | 0.78% (0.14%–4.26%) | n/a | n/a | n/a | 491 / 890 |
+| MOZ-Smishing, Portuguese SMS from Mozambique (smishing vs legitimate) | 267 | 887 | 150 | 10 | 877 | 117 | 93.8% (88.9%–96.6%) | 56.2% (50.2%–62.0%) | 1.13% (0.61%–2.06%) | 0.703 | 56.2% (score ≥ 31) | 1.1% (score ≥ 46) | 295 / 482 |
+| MASSIVE short everyday sentences, Dutch, German, Italian, Portuguese, Spanish, French (honest; not SMS) | 0 | 8744 | 0 | 0 | 8744 | 0 | n/a | n/a | 0.00% (0.00%–0.04%) | n/a | n/a | n/a | 221 / 360 |
+| ClickGrab ClickFix clipboard payloads vs NL2Bash + tldr | 6 | 21102 | 5 | 53 | 21049 | 1 | 8.6% (3.7%–18.6%) | 83.3% (43.6%–97.0%) | 0.25% (0.19%–0.33%) | 0.156 | 83.3% (score ≥ 1) | 16.7% (score ≥ 66) | 98 / 159 |
+| Atomic Red Team commands vs NL2Bash + tldr | 781 | 21102 | 110 | 53 | 21049 | 671 | 67.5% (60.0%–74.2%) | 14.1% (11.8%–16.7%) | 0.25% (0.19%–0.33%) | 0.233 | 18.8% (score ≥ 1) | 3.7% (score ≥ 66) | 70 / 124 |
+| NL2Bash (benign) | 0 | 5216 | 0 | 10 | 5206 | 0 | n/a | n/a | 0.19% (0.10%–0.35%) | n/a | n/a | n/a | 62 / 96 |
+| tldr-pages (benign) | 0 | 15886 | 0 | 43 | 15843 | 0 | n/a | n/a | 0.27% (0.20%–0.36%) | n/a | n/a | n/a | 56 / 86 |
+
+#### Precision at realistic prevalence (medium+ operating point)
+
+| Dataset | 5% | 1% | 0.1% |
+|---|---:|---:|---:|
+| PhiUSIIL (phishing vs legitimate URLs) | 85.4% | 53.0% | 10.0% |
+| UCI SMS Spam Collection (spam vs ham) | 84.4% | 50.9% | 9.3% |
+| Mishra & Soni (smishing vs ham) | 91.5% | 67.5% | 17.1% |
+| Rahmi & Wibisono Indonesian SMS (fraud vs normal) | 87.9% | 58.2% | 12.1% |
+| MOZ-Smishing, Portuguese SMS from Mozambique (smishing vs legitimate) | 72.4% | 33.5% | 4.8% |
+| ClickGrab ClickFix clipboard payloads vs NL2Bash + tldr | 94.6% | 77.0% | 24.9% |
+| Atomic Red Team commands vs NL2Bash + tldr | 74.7% | 36.2% | 5.3% |
+
+#### Slices (positives of one slice against all negatives of the dataset)
+
+| Dataset | Slice | Positives | Recall (95% CI) |
+|---|---|---:|---|
+| UCI SMS Spam Collection (spam vs ham) | spam | 307 | 13.7% (10.3%–18.0%) |
+| Mishra & Soni (smishing vs ham) | smishing | 237 | 25.7% (20.6%–31.7%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | portuguese | 121 | 35.5% (27.6%–44.4%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | spanish | 1650 | 37.8% (35.4%–40.1%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | english | 7739 | 36.4% (35.3%–37.4%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | french | 448 | 39.3% (34.9%–43.9%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | dutch | 800 | 58.5% (55.1%–61.9%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | other languages | 681 | 2.5% (1.6%–4.0%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | italian | 265 | 34.3% (28.9%–40.2%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | german | 284 | 22.9% (18.4%–28.1%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | hindi | 84 | 13.1% (7.5%–21.9%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | indonesian | 172 | 14.5% (10.0%–20.6%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | urdu | 37 | 35.1% (21.8%–51.2%) |
+| IMC25 reported smishing, 30+ languages (scam reports only, links masked) | arabic | 26 | 0.0% (0.0%–12.9%) |
+| Rahmi & Wibisono Indonesian SMS (fraud vs normal) | fraud | 183 | 48.6% (41.5%–55.8%) |
+| MOZ-Smishing, Portuguese SMS from Mozambique (smishing vs legitimate) | smishing | 267 | 56.2% (50.2%–62.0%) |
+| Atomic Red Team commands vs NL2Bash + tldr | command_prompt | 241 | 10.0% (6.8%–14.4%) |
+| Atomic Red Team commands vs NL2Bash + tldr | powershell | 303 | 19.5% (15.4%–24.3%) |
+| Atomic Red Team commands vs NL2Bash + tldr | bash | 76 | 15.8% (9.3%–25.6%) |
+| Atomic Red Team commands vs NL2Bash + tldr | sh | 161 | 9.3% (5.7%–14.8%) |
+
+IMC25 with masked links: 226 of the 4346 flagged rows have "msg.brand-link-mismatch" as their only finding of level medium or above. The real link is hidden, so these cannot be checked; without them the rate is 33.5% (4120 of 12307).
+
+#### Commands at level high or above (stopped by the paste guard and the agent guard)
+
+| Dataset | Attacks high+ | Honest high+ |
+|---|---:|---:|
+| ClickGrab ClickFix clipboard payloads vs NL2Bash + tldr | 4 of 6 (66.7%) | 34 of 21102 (0.2%) |
+| Atomic Red Team commands vs NL2Bash + tldr | 69 of 781 (8.8%) | 34 of 21102 (0.2%) |
+| NL2Bash (benign) | – | 6 of 5216 (0.1%) |
+| tldr-pages (benign) | – | 28 of 15886 (0.2%) |
+
+261692 checks; loading and decoding the data took 18.8 s; heap grew 92.6 MiB while scoring (includes the loaded data). Machine: Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz, Node v24.14.0.
+Datasets: phiusiil (CC BY 4.0), tranco (No licence stated for the list itself), spamassassin-ham (Public corpus for filter testing), uci-sms (CC BY 4.0), mishra-soni (CC BY 4.0), imc25-smishing (CC BY 4.0), rahmi-id-sms (CC BY-SA 4.0), moz-smishing (CreativeML OpenRAIL-M (as stated on the dataset card)), massive-short (CC BY 4.0), nl2bash (MIT (data/bash)), tldr (CC BY 4.0), atomic-red-team (MIT), clickgrab (Code Apache-2.0), clickfix-observer (No licence stated), clickfix-catalog (No licence stated), openphish (No licence stated).

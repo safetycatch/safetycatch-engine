@@ -21,6 +21,10 @@ Second round from the audit of the engine against 2025-2026 reports (research no
 - **A parcel notice that only says where to collect the parcel is a low note, not a warning.** "We could not deliver your parcel; you can collect it tomorrow at the post office" with no link, no number to call, no fee and no address to confirm has nothing in it to act on, and is what carriers really send. With any of those, the warning stays.
 - **Braille blanks (U+2800) and the Ogham space (U+1680)** count as padding in `cmd.padding.spaces` (a command pushed out of sight behind a long run of blank-looking characters).
 
+### Results
+
+Rules frozen at commit `54f9250` (`src/` SHA-256 `8e3d35ea3c71006a03e1e564ce36c2aa8779c6f2a32df3a3f7a6e56313724c50`), then the test and held-out splits were run once. Test split against 0.1.27: reported smishing texts (IMC25) 4,346 of 12,307 flagged (was 4,215); Spanish 37.8% of 1,650 (was 30.9%), Portuguese 35.5% of 121 (was 28.9%); Mozambique Portuguese smishing 150 of 267 (was 148). French, Indonesian, Hindi, Urdu and Arabic did not change. No honest message, link or command set changed. Held-out ClickFix sets: unchanged. Dev split: the hand-written honest service messages went from 5 false alarms of 116 to 4. See BENCHMARKS.md.
+
 ### Not done, and why
 
 - Wrong-number openers in other languages: no samples to check against. Family greetings in Hindi, Urdu and Arabic: the bare words are too common in honest messages.

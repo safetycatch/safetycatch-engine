@@ -4,6 +4,32 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.28 (2026-12-11): messages in more languages, accents, family emergency
+
+Rules frozen at commit `54f9250` (`src/` SHA-256 `8e3d35ea3c71006a03e1e564ce36c2aa8779c6f2a32df3a3f7a6e56313724c50`), tuned on the dev split only; then the test and held-out splits were run once.
+
+| Set (test split unless noted) | 0.1.27 | 0.1.28 |
+|---|---|---|
+| IMC25 reported smishing, all languages (flagged / 12,307) | 4,215 (34.2%) | 4,346 (35.3%) |
+| IMC25 Spanish (1,650) | 30.9% | 37.8% |
+| IMC25 Portuguese (121) | 28.9% | 35.5% |
+| IMC25 English (7,739) | 36.2% | 36.4% |
+| MOZ-Smishing, Portuguese (caught / 267) | 148 | 150 |
+| MOZ-Smishing legitimate messages, false alarms (of 887) | 10 | 10 |
+| UCI ham, Mishra & Soni ham, Rahmi & Wibisono normal and promotions, false alarms | 3, 3, 1, 1 | 3, 3, 1, 1 |
+| MASSIVE everyday sentences in six languages, false alarms (of 8,744) | 0 | 0 |
+| Atomic Red Team commands (caught / 781) | 110 | 110 |
+| Honest commands (NL2Bash + tldr), false alarms | 53 | 53 |
+| Link sets | | unchanged |
+| Held-out ClickFix sets (Observer 359 / 399, vendor catalog 45 / 52) | | unchanged |
+| Hand-written honest service messages, dev split, false alarms (of 116) | 5 | 4 |
+
+Dev tuning: the accent change made one more hand-written honest notice fire (a Portuguese "your parcel could not be delivered, collect it at the shop" typed without accents; the French one with accents already fired). Both are now a low note through the collect-your-parcel guard, which changed no scam row on the dev split. On the dev split IMC25 Spanish went from 34.2% to 43.2% and Portuguese from 45.7% to 55.9%; the test split's smaller gain is the honest figure.
+
+What this does not measure: no public set has family-emergency texts, number lists decoded with a constant, cmdkey or Braille padding. The evidence for those is `test/research-0.1.28.test.ts` and the rule cases. French, Indonesian, Hindi, Urdu and Arabic did not change on the test split (448, 172, 84, 37 and 26 rows), so the new wording in those languages is unproven on data it was not written from. The new patterns in other languages were written from samples on the dev split and from reports, not by native speakers.
+
+Raw numbers: `bench/results/test-0.1.28.{json,txt}`, `holdout-0.1.28.{json,txt}`.
+
 ## 0.1.27 (2026-12-11): 2026 command tricks, native digits
 
 Rules frozen at commit `3fa2b57` (`src/` SHA-256 `a90696e6c14ec63fe0dffe07b168f8563ee9784c95637f54e962c914c03cb746`), tuned on the dev split only; then the test and held-out splits were run once.
