@@ -200,6 +200,15 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('fr', '\\b(?:retard de paiement|paiement en retard|dossier d[\'’]infraction|amende (?:impay[ée]e|major[ée]e|non r[ée]gl[ée]e)|vignette (?:r[ée]glementaire|crit[\'’ ]?air))\\b'),
       // 0.1.13 (IMC25 French dev): fake ANTAI fines, "vous avez une contravention à payer ... veuillez la régler via".
       L('fr', '\\bcontravention (?:[àa] payer|impay[ée]e|en attente|rattach[ée]e)\\b|\\b(?:infraction|contravention|amende)\\b[^!?\\n]{0,60}\\b(?:en attente de r[èe]glement|r[ée]gler via|la r[ée]gler|r[èe]glement de votre)\\b'),
+      // 0.1.28 (code audit): unpaid-toll texts outside English and French (Unit 42: tolls are the largest smishing lure worldwide).
+      L('es', '\\bpeajes?\\b[^.!?\\n]{0,40}\\b(?:pendientes?|impagad[oa]s?|sin pagar|no pagad[oa]s?|adeudad[oa]s?|vencid[oa]s?)\\b|\\b(?:deuda|impago) de(?:l)? peajes?\\b'),
+      L('pt', '\\bpedágios?\\b[^.!?\\n]{0,40}\\b(?:pendentes?|em aberto|não pagos?|vencidos?|em atraso|em débito)\\b|\\bportagens?\\b[^.!?\\n]{0,40}\\b(?:por pagar|em dívida|não pagas?|pendentes?|em atraso)\\b'),
+      L('it', '\\bpedaggi[oi]\\b[^.!?\\n]{0,40}\\b(?:non pagat[oi]|insolut[oi]|in sospeso|scadut[oi]|da pagare)\\b|\\bmancato pagamento del pedaggio\\b'),
+      L('de', '\\b(?:maut|mautgebühr\\w*|mautrechnung)\\b[^.!?\\n]{0,40}\\b(?:offen\\w*|ausstehend\\w*|unbezahlt\\w*|nicht bezahlt|überfällig\\w*)\\b'),
+      L('nl', '\\b(?:tolgeld|tolheffing|tolbetaling|tolfactuur)\\b[^.!?\\n]{0,40}\\b(?:openstaand\\w*|onbetaald\\w*|niet betaald|achterstallig\\w*)\\b'),
+      L('id', '\\b(?:tarif|biaya|tagihan|denda) tol\\b[^.!?\\n]{0,40}\\b(?:belum (?:di)?bayar|tertunggak|menunggak|jatuh tempo)\\b|\\btunggakan (?:tarif |biaya )?tol\\b'),
+      L('ar', '(?:رسوم|مخالفة|فاتورة) (?:الطريق|الطرق|العبور|سالك|درب)[^.!?\\n]{0,40}(?:غير مدفوع|مستحق|متأخر)|سالك[^.!?\\n]{0,60}(?:غير مدفوع|رسوم مستحقة|مخالف)'),
+      L('hi', '\\btoll (?:tax |shulk )?(?:baki|bakaya|pending)\\b|टोल[^.!?।\\n]{0,40}(?:बकाया|लंबित|भुगतान नहीं)'),
     ],
     refs: SMISHING_REFS,
   }),
@@ -224,6 +233,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('de', '\\b(?:bu(?:ß|ss)geld\\w*|strafzettel|verwarnungsgeld|mautgebühr\\w*)\\b[^!?\\n]{0,60}\\b(?:offen\\w*|ausstehend\\w*|unbezahlt\\w*|begleichen|fällig)\\b'),
       L('nl', '\\b(?:verkeersboete|tolheffing|tolgeld)\\b[^!?\\n]{0,40}\\b(?:openstaand\\w*|onbetaald\\w*|achterstallig\\w*|voldoen|verhoogd)\\b'),
       L('ar', '(?:مخالف[ةه]|غرام[ةه]) (?:مروري[ةه]|غير مدفوع[ةه]|مستحق[ةه])'),
+      // 0.1.28 (code audit): Indian e-challan and Indonesian e-tilang texts (PIB warning on fake challan links; "surat tilang" app files).
+      L('hi', '\\b(?:e-?challan|challan|chalan)\\b[^.!?\\n]{0,50}\\b(?:pending|unpaid|baki|bakaya|bhugtan|jama)\\b|(?:ई-?चालान|चालान)[^.!?।\\n]{0,50}(?:लंबित|बकाया|भुगतान|जमा)'),
+      L('id', '\\b(?:denda|surat) tilang\\b|\\be-?tilang\\b|\\btilang elektronik\\b'),
     ],
     refs: ['https://consumer.ftc.gov/consumer-alerts/2025/07/text-about-overdue-traffic-ticket-probably-scam'],
   }),
@@ -286,6 +298,14 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('it', '\\b(?:al|il) (?:seguente )?link\\b|\\bseguente link\\b|\\b(?:verificare|verifica|bloccalo|bloccala|aggiornare|aggiorna|compili|compila|segua|segui|sbloccarlo|sbloccare|accedi|acceda)\\b[^.!?\\n]{0,40}(?:tramite|portal[e]?|form|seguente|qui)? ?:'),
       L('nl', '\\bvolg (?:onze stappen|de link|deze link)\\b|\\bklik (?:hier|op de link)\\b|\\bvia (?:de |deze )?(?:onderstaande )?link\\b|\\b(?:bijwerken|verifi[eë]ren|bevestigen|controleren|vernieuwen|activeren)\\b[^.!?\\n]{0,40}(?:via|op)? ?:'),
       L('pt', '\\b(?:acesse|acessando|acessar|clique|regularize)\\b[^.!?\\n]{0,25}(?:\\baqui\\b|\\blink\\b|\\bagora\\b|\\babaixo\\b| ?:|https?:|www\\.|\\b[a-z0-9-]+\\.[a-z]{2,}\\b)'),
+      // 0.1.28 (code audit): more ways of saying "do it through this link", and the first Indonesian, Hindi, Urdu and Arabic forms.
+      L('es', '\\b(?:sigue|siga)\\b[^.!?\\n]{0,25}\\b(?:enlace|link|pasos)\\b|\\b(?:anule|anular(?:la|lo)?|cancele|cancelar(?:la|lo)?|verifique|valide|confirme|re-?activar(?:la|lo)?|desbloquear(?:la|lo)?|actualice|complete|acceda|revisa|consulte)\\b[^.!?\\n]{0,45}(?:\\b(?:aquí|enlace|link)\\b| ?:)|\\bdesde aquí\\b'),
+      L('pt', '\\bsiga os passos\\b|\\b(?:link|referência)\\b[^.!?\\n]{0,12}\\babaixo\\b|\\b(?:evite|evitar)\\b[^.!?\\n]{0,40}\\bacessando\\b|\\b(?:atualize|actualize|desbloqueie|confirme|verifique|efectue|efetue|libere|resgate)\\b[^.!?\\n]{0,40}(?:\\b(?:aqui|link|abaixo|agora)\\b| ?:)|\\bacesse ?:'),
+      L('id', '\\bklik\\b[^.!?\\n]{0,25}\\b(?:link|tautan|di ?sini|berikut|di bawah)\\b|\\b(?:link|tautan) (?:berikut|di bawah(?: ini)?|ini)\\b|\\bmelalui (?:link|tautan)\\b'),
+      L('hi', '\\blink (?:par|pe) (?:click|jaye|jayen|jaaye|jaiye)\\b|\\bclick kar(?:e|en|ein|o)\\b|लिंक[^.!?।\\n]{0,20}(?:क्लिक|खोलें|पर जाएं)|(?:क्लिक|टैप) करें'),
+      L('ur', 'لنک[^.!?۔\\n]{0,20}(?:کلک|کھولیں)|(?:کلک|ٹیپ) کریں'),
+      L('ar', '(?:اضغط|انقر|إضغط|أنقر)[^.!?\\n]{0,20}(?:الرابط|هنا)|(?:عبر|على|من خلال) الرابط'),
+      L('es', '\\b(?:en|el) siguiente enlace\\b|\\benlace ?:|\\blink para\\b|\\bclick aquí\\b|\\b(?:ingres+a|revisar|revise|entra|entre) aquí\\b|\\b(?:ingrese|ingresa|acceda|accede|entre) a ?:?\\s*(?:$|https?:|www\\.)|\\bdesde ?:?\\s*(?:$|https?:|www\\.)|\\bverifíque(?:se)? inmediatamente\\b|\\bverifique(?:se)? inmediatamente\\b|\\b(?:active|activar|actívelos?)\\b[^.!?\\n]{0,45}\\b(?:en|aquí) ?:'),
     ],
   }),
   m({
@@ -298,6 +318,12 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     tags: ['recruiter'],
     patterns: [
       L('en', '\\bfrom (?:the )?[a-z0-9&\' ]{2,30} (?:recruiting|recruitment|hr|hiring|talent) team\\b|\\b(?:impressed|interested) (?:with|in|by) your (?:profile|resume|cv|background)\\b|\\byour (?:resume|cv|profile) (?:was|has been) (?:recommended|shortlisted|selected|referred)\\b'),
+      // 0.1.28 (code audit): the recruiter opener in Spanish, Portuguese, French and Indonesian.
+      L('es', '\\b(?:equipo|departamento|área) de (?:reclutamiento|selección|recursos humanos|rr\\.?hh\\.?|contratación)\\b|\\b(?:soy|somos) (?:reclutador[a]?|de recursos humanos)\\b|\\b(?:tu|su) (?:perfil|currículum|cv) (?:ha sido|fue) (?:seleccionado|recomendado|preseleccionado)\\b'),
+      L('pt', '\\b(?:equipe|departamento|setor) de (?:recrutamento|rh|recursos humanos|contratação)\\b|\\bsou (?:recrutador[a]?|do rh)\\b|\\bseu (?:perfil|currículo) foi (?:selecionado|recomendado)\\b'),
+      L('fr', '\\b(?:équipe|service|département) (?:de |du )?(?:recrutement|rh|ressources humaines)\\b|\\bvotre (?:profil|cv) a (?:été )?(?:retenu|sélectionné|recommandé)\\b|\\bje suis (?:recruteur|recruteuse|chargée? de recrutement)\\b'),
+      L('id', '\\b(?:departemen|tim|bagian|manajer|staf) (?:sdm|hrd?|rekrutmen|perekrutan)\\b|\\bprofil anda (?:telah )?(?:terpilih|direkomendasikan|lolos)\\b|\\bmenawarkan pekerjaan (?:online|paruh waktu|sampingan)\\b'),
+      L('es', '\\b(?:gerente|responsable|encargad[oa]|director[a]?) de (?:la )?(?:reclutamiento|contratación|recursos humanos|selección)\\b'),
     ],
   }),
   // 0.1.18 (FTC job-scam alerts, 2025): "We have a remote assessor position ... reply YES to learn more".
@@ -413,6 +439,12 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       // 0.1.18: weekly figures too ("$800-$1,500 per week").
       L('en', '[$€£₹]\\s?\\d[\\d,]{2,5}(?:\\s?(?:-|to)\\s?[$€£₹]?\\d[\\d,]{2,6})?\\s?(?:per|a|\\/)\\s?week\\b|\\b(?:weekly|daily) (?:pay|salary|income|earnings) of [$€£₹]?\\s?\\d'),
       L('en', '[$€£₹]\\s?\\d{2,4}(?:\\s?(?:-|to)\\s?[$€£₹]?\\d{2,5})?\\s?(?:per|\\/)\\s?day\\b|[$€£₹]\\s?\\d{3,4}(?:\\s?(?:-|to)\\s?[$€£₹]?\\d{3,5})?\\s?a\\s?day\\b|\\b(?:earn|make|get|salary|pay)\\b[^.!?\\n]{0,20}\\b\\d{2,4}(?:\\s?(?:-|to)\\s?\\d{2,5})?\\s?(?:usd|dollars|euros?|pounds|rupees|rs\\.?|inr)\\s?(?:per|a|\\/)\\s?day\\b'),
+      // 0.1.28 (code audit): a daily pay figure in Spanish, Portuguese, French and Indonesian.
+      L('es', '(?:[$€]\\s?\\d{2,6}|\\b\\d{2,6}\\s?(?:€|euros?|usd|dólares|pesos|soles))[^.!?\\n]{0,10}\\b(?:al día|por día|diarios)\\b'),
+      L('pt', '(?:r\\$|€)\\s?\\d{2,6}[^.!?\\n]{0,12}\\b(?:por dia|ao dia|diários)\\b|\\b\\d{2,6}\\s?(?:reais|euros)\\s?(?:por|ao) dia\\b'),
+      L('fr', '\\b\\d{2,5}\\s?(?:€|euros?)\\s?(?:par|\\/)\\s?jour\\b'),
+      L('id', '\\b(?:rp\\.?\\s?)?\\d{2,4}(?:\\.\\d{3})*\\s?(?:rb|ribu|k|jt|juta)\\s?(?:per|\\/|se)\\s?hari\\b|\\b(?:gaji|penghasilan|komisi) harian\\b'),
+      L('es', '\\b(?:se pagan?|pago|salarios?|sueldos?|ganancias?)\\b[^.!?\\n]{0,20}\\b(?:diariamente|diari[oa]s?)\\b'),
     ],
   }),
   // 0.1.12: three scam families common in India, from the English IMC25 dev half. Checked against 24 honest
@@ -600,8 +632,45 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('nl', '\\b(?:mijn|m\'n|mn) nieuwe? (?:mobiele |gsm ?)?(?:nummer|telefoonnummer|06)\\b|\\bik heb een nieuw nummer\\b|\\b(?:telefoon|mobiel|toestel|gsm)\\b[^.!?]{0,20}\\b(?:kwijt\\w*|kapot|gevallen|gestolen)\\b|\\bleentoestel\\b|\\b(?:deze|dit nummer) opslaan\\b'),
       L('de', '\\bmeine neue (?:handynummer|nummer|telefonnummer)\\b|\\bmein handy ist (?:kaputt|weg|verloren|ins wasser gefallen)\\b|\\b(?:diese|die|dieser) nummer (?:ein)?speichern\\b'),
       L('it', '\\bmio nuov[oi] numero\\b|\\bquesto nuovo numero\\b|\\bil mio telefono (?:è|e\'|e) (?:rotto|caduto|perso)\\b|\\bho (?:rotto|perso) il (?:telefono|cellulare)\\b'),
+      // 0.1.28 (code audit): "my phone is broken, this is a temporary number" as written in Spanish, Portuguese and French scam texts.
+      L('es', '\\bmi (?:otro )?(?:teléfono|celular|móvil) (?:está roto|se (?:rompió|dañó|cayó|perdió|estropeó))\\b|\\bnúmero (?:temporal|provisional)\\b|\\beste es (?:mi|el) nuevo número\\b|\\b(?:guarda|guárdalo|guardar|guardarlo) (?:este |mi |el )?(?:nuevo )?número\\b'),
+      L('pt', '\\bmeu (?:celular|telemóvel|telefone) (?:quebrou|estragou|caiu|avariou|está (?:partido|avariado|quebrado))\\b|\\bnúmero (?:temporário|provisório)\\b|\\b(?:salva|guarda|grava) (?:este|esse|o meu novo) número\\b'),
+      L('fr', '\\bmon (?:téléphone|portable) est (?:cassé|tombé|hs)\\b|\\bnuméro (?:temporaire|provisoire)\\b|\\b(?:enregistre|note) (?:ce|mon nouveau) numéro\\b'),
     ],
     advice: ['advice.msg.call-back'],
+  }),
+  // 0.1.28 (IC3 PSA250515, FTC family-emergency alerts): "I crashed the car, I need bail, don't tell Dad". The story
+  // and the bail request are silent on their own; together, or with any request for money, they are the
+  // "grandparent scam", with or without a "new number".
+  m({
+    id: 'msg.emergency-story',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Says the sender had an accident or was arrested',
+    detail: 'The sender says they were in an accident, in hospital or arrested.',
+    tags: ['emergency'],
+    patterns: [
+      L('en', '\\b(?:i|we)(?:\'m| am|\'ve been| have been| was| were| got| just got)? (?:been )?(?:in|into) (?:a |an )?(?:bad |serious |car |terrible )?(?:accident|crash|wreck)\\b|\\b(?:crashed|wrecked|totall?ed) (?:the|my|a|dad\'?s|mom\'?s|mum\'?s) car\\b|\\b(?:i\'?m|i am|i was|i\'?ve been|i got) (?:arrested|in jail|in custody|detained|locked up|in the (?:hospital|er|emergency room))\\b'),
+      L('es', '\\b(?:tuve|he tenido|sufrí) un accidente\\b|\\b(?:estoy|me tienen) (?:detenid[oa]|arrestad[oa]|en la comisaría|en la cárcel|en el hospital|en urgencias)\\b'),
+      L('pt', '\\b(?:sofri|tive) um acidente\\b|\\bestou (?:pres[oa]|detid[oa]|na delegacia|na esquadra|no hospital)\\b'),
+      L('fr', '\\bj\'ai eu un accident\\b|\\bje suis (?:en garde à vue|au commissariat|à l\'hôpital|aux urgences)\\b'),
+    ],
+  }),
+  m({
+    id: 'msg.bail-request',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks for bail or lawyer money',
+    detail: 'The message asks for bail money or money for a lawyer.',
+    tags: ['bail'],
+    patterns: [
+      L('en', '\\b(?:need|post|pay|for|make)\\b[^.!?\\n]{0,12}\\bbail\\b|\\bbail (?:money|bond|bondsman)\\b|\\b(?:lawyer|attorney|public defender)\\b[^.!?\\n]{0,30}\\b(?:needs?|fees?|retainer|says i need)\\b'),
+      L('es', '\\b(?:pagar|para|de) la fianza\\b|\\bdinero para (?:el abogado|la fianza)\\b'),
+      L('pt', '\\b(?:pagar|para) a fiança\\b|\\bdinheiro para (?:o advogado|a fiança)\\b'),
+      L('fr', '\\bpayer (?:la|une|ma) caution\\b|\\bargent pour (?:l\'avocat|la caution)\\b'),
+    ],
   }),
   m({
     id: 'msg.family-greeting',
@@ -646,6 +715,10 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('nl', '\\bkun(?: je|t u| jij)\\b[^.!?]{0,30}\\b(?:overmaken|voorschieten|lenen)\\b'),
       L('de', '\\bkannst du\\b[^.!?]{0,30}\\b(?:überweisen|leihen|auslegen)\\b'),
       L('it', '\\b(?:puoi|potresti)\\b[^.!?]{0,30}\\b(?:bonifico|prestar\\w+|mandarmi dei soldi)\\b'),
+      // 0.1.28 (code audit): requests through local payment apps (Bizum; JazzCash, Easypaisa, UPI apps; DANA, OVO, GoPay). Low, like the other forms.
+      L('es', '\\b(?:hazme|me haces|envíame|mándame|pásame)\\b[^.!?\\n]{0,25}\\bbizum\\b|\\b(?:necesito|me urge) que me (?:prestes|envíes|transfieras|mandes)\\b'),
+      L('hi', '\\b(?:jazz ?cash|easy ?paisa|paytm|phonepe|gpay|google pay|upi)\\b[^.!?\\n]{0,30}\\b(?:bhej|send kar|transfer kar)\\w*'),
+      L('id', '\\b(?:transfer|kirim|tf)(?:kan|in)?\\b[^.!?\\n]{0,25}\\b(?:ke )?(?:dana|ovo|gopay|shopeepay)\\b'),
     ],
   }),
   // 0.1.10 (MOZ-Smishing and Rahmi & Wibisono, dev halves): "send the amount to this number, it comes in the name of X".
@@ -936,6 +1009,11 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:wa\\.me|t\\.me)\\/'),
       L('en', '\\bjoin\\b[^.!?]{0,30}\\b(?:whatsapp|telegram|signal|line) (?:group|channel|community)\\b'),
       L('en', '\\bjoin\\b[^.!?]{0,30}\\bon (?:whatsapp|telegram)\\b'),
+      // 0.1.28 (code audit): "write to me on WhatsApp / Telegram" in Spanish, Portuguese, French and Indonesian.
+      L('es', '\\b(?:escríbeme|escríbanos|contáctame|contáctanos|agrégame|añádeme|háblame)\\b[^.!?\\n]{0,30}\\b(?:whatsapp|telegram|wsp|wasap)\\b'),
+      L('pt', '\\b(?:me chama|chame|adicione|contate|fale comigo|fale conosco)\\b[^.!?\\n]{0,30}\\b(?:whatsapp|zap|telegram)\\b'),
+      L('fr', '\\b(?:contactez|ajoutez|écrivez)[- ](?:moi|nous)\\b[^.!?\\n]{0,30}\\b(?:whatsapp|telegram)\\b'),
+      L('id', '\\b(?:hubungi|tambahkan|add)\\b[^.!?\\n]{0,25}\\b(?:wa|whatsapp|telegram)\\b'),
     ],
   }),
   // 0.1.6: the scripts behind the largest reported losses (investment and task scams,
@@ -1154,7 +1232,7 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     title: 'Names a benefits or tax agency',
     detail: 'The message names a government benefits, pension or tax agency.',
     tags: ['gov-agency'],
-    patterns: [L('*', '\\b(?:inps|inss|uwv|svb|belastingdienst|digid|toeslagen|hmrc|dwp|universal credit|social security administration|medicare|agenzia delle entrate|app io|gov\\.br|epfo|centrelink|mygov)\\b')],
+    patterns: [L('*', '\\b(?:inps|inss|uwv|svb|belastingdienst|digid|toeslagen|hmrc|dwp|universal credit|social security administration|medicare|agenzia delle entrate|app io|gov\\.br|epfo|centrelink|mygov|receita federal|agencia tributaria|aeat|servicio de administraci[oó]n tributaria|dgfip|impots\\.gouv|parivahan|nadra|absher|zatca|salik|ditjen pajak|bpjs)\\b|أبشر|الزكاة والضريبة')],
   }),
   m({
     id: 'msg.cent-verification',
@@ -1504,6 +1582,7 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
   m({ id: 'msg.combo.prize-callback', severity: 'high', weight: 60, title: 'Prize or grant plus a number to call', detail: 'The message says you won a prize or were approved for money and asks you to call a number it gives. The person who answers asks for a "fee" or your card and ID details. Real prize draws and aid programmes do not work by text from a private number.', tags: ['combo'], when: [['prize'], ['callback']], advice: ['advice.msg.caution'] }),
   m({ id: 'msg.combo.threat-link', severity: 'high', weight: 65, title: 'Account scare plus a link', detail: 'The message says your account has a problem and gives you a link to fix it. Real companies tell you to open their app or website yourself.', tags: ['combo'], when: [['account-threat', 'credential-request', 'authority'], ['link-unofficial']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.family-impersonation', severity: 'high', weight: 70, title: '"Hi Mum, new number" scam', detail: 'Someone claims to be a family member with a new number and asks for help or money. Call your relative on their old number before doing anything.', tags: ['combo'], when: [['new-number'], ['family-greeting', 'money-request']], advice: ['advice.msg.call-back'] }),
+  m({ id: 'msg.combo.family-emergency', severity: 'high', weight: 70, title: 'Emergency story plus a request for money', detail: 'The sender says they had an accident or were arrested and need money or bail fast. This is the "family emergency" scam, and voices and writing styles can be faked. Hang up or stop replying, then call the person on the number you already have. A family code word that only you know settles it quickly.', tags: ['combo'], when: [['emergency'], ['bail', 'money-request', 'wire', 'gift-card', 'crypto-payment']], advice: ['advice.msg.call-back'], refs: ['https://www.ic3.gov/PSA/2025/PSA250515'] }),
   m({ id: 'msg.combo.payment-pressure', severity: 'high', weight: 65, title: 'Pressure to pay in a way that cannot be undone', detail: 'The message combines threats or urgency with a request for gift cards, crypto or a money transfer.', tags: ['combo'], when: [['urgency', 'authority', 'account-threat'], ['gift-card', 'crypto-payment', 'wire', 'money-request']], advice: ['advice.msg.no-gift-cards'] }),
   m({ id: 'msg.combo.apk-lure', severity: 'high', weight: 70, title: 'App file sent with a story to make you open it', detail: 'The message sends an Android app file together with an invitation, fine, parcel, prize or warning. Real invitations and notices are never app files. Do not install it.', tags: ['combo'], when: [['apk'], ['lure-doc', 'delivery', 'authority', 'account-threat', 'prize', 'toll', 'gov-fine', 'tax-refund', 'urgency']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.secrecy-payment', severity: 'high', weight: 65, title: 'Secrecy plus a request for money or codes', detail: 'The message asks for money, a transfer or a code and also tells you to keep it secret or stay on the call. Honest requests do not need secrecy; talk to someone you trust first.', tags: ['combo'], when: [['secrecy'], ['authority', 'wire', 'money-request', 'crypto-payment', 'gift-card', 'safe-account', 'advance-fee', 'otp-request']], advice: ['advice.msg.call-back'] }),

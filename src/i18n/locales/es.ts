@@ -109,6 +109,8 @@ export const es: Catalog = {
   'msg.combo.fee-link.detail': 'El mensaje combina una historia de paquete, peaje, impuestos o premio con un enlace a un sitio que no es la empresa real. Así roban datos de tarjetas las campañas masivas de "smishing".',
   'msg.combo.family-impersonation.title': 'Estafa de "Hola mamá, este es mi número nuevo"',
   'msg.combo.family-impersonation.detail': 'Alguien dice ser un familiar con un número nuevo y pide ayuda o dinero. Llama a tu familiar a su número anterior antes de hacer nada.',
+  'msg.combo.family-emergency.title': 'Historia de emergencia más una petición de dinero',
+  'msg.combo.family-emergency.detail': 'Quien escribe dice que tuvo un accidente o que lo detuvieron y que necesita dinero o una fianza con urgencia. Es la estafa de la "emergencia familiar", y hoy se pueden imitar voces y formas de escribir. Cuelgue o deje de responder y llame a esa persona al número que usted ya tiene. Una palabra clave familiar que solo ustedes conozcan lo resuelve rápido.',
   'msg.combo.threat-callback.title': 'Alarma sobre tu cuenta más un número al que llamar',
   'msg.combo.threat-callback.detail': 'El mensaje dice que tu cuenta o tarjeta tiene un problema y te pide llamar a un número que él mismo da. Los estafadores atienden esas llamadas y piden los datos de tu tarjeta o tus códigos.',
   'msg.combo.authority-callback.title': "Amenaza de policía o del gobierno más un número al que llamar",

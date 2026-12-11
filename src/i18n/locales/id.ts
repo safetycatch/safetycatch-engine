@@ -109,6 +109,8 @@ export const id: Catalog = {
   'msg.combo.fee-link.detail': 'Pesan ini menggabungkan cerita paket, tol, pajak, atau hadiah dengan tautan ke situs yang bukan milik perusahaan asli. Beginilah kampanye "smishing" massal mencuri data kartu.',
   'msg.combo.family-impersonation.title': 'Penipuan "Halo Ma, ini nomor baruku"',
   'msg.combo.family-impersonation.detail': 'Seseorang mengaku sebagai anggota keluarga dengan nomor baru dan meminta bantuan atau uang. Telepon kerabat Anda di nomor lamanya sebelum melakukan apa pun.',
+  'msg.combo.family-emergency.title': 'Cerita darurat disertai permintaan uang',
+  'msg.combo.family-emergency.detail': 'Pengirim mengaku mengalami kecelakaan atau ditangkap dan butuh uang atau jaminan secepatnya. Ini penipuan "keadaan darurat keluarga", dan sekarang suara maupun gaya menulis bisa ditiru. Tutup telepon atau berhenti membalas, lalu hubungi orang itu di nomor yang sudah Anda punya. Kata sandi keluarga yang hanya kalian ketahui menyelesaikannya dengan cepat.',
   'msg.combo.threat-callback.title': 'Peringatan soal akun ditambah nomor yang harus dihubungi',
   'msg.combo.threat-callback.detail': 'Pesan ini mengatakan akun atau kartu Anda bermasalah dan meminta Anda menelepon nomor yang diberikannya. Penipu menjawab panggilan itu lalu meminta data kartu atau kode Anda.',
   'msg.combo.authority-callback.title': "Ancaman polisi atau pemerintah ditambah nomor yang harus dihubungi",

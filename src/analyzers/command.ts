@@ -25,7 +25,54 @@ const SHELL_B64_RE =
 // long text of 119-character pieces was re-scanned from every position.
 const BLOB_RE = /(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{120,}={0,2}/g;
 const PS_CONTEXT_RE = /\b(?:powershell|pwsh)\b/i;
-const PADDING_RE = /\S([ \t\u00a0\u2000-\u200a\u202f\u205f\u3000]{40,})\S/;
+// 0.1.28: the Braille blank (U+2800) and the Ogham space (U+1680) render as empty space too.
+const PADDING_RE = /\S([ \t\u00a0\u1680\u2000-\u200a\u202f\u205f\u2800\u3000]{40,})\S/;
+
+const INT_PIPE_RE = /\|\s{0,3}(?:%|foreach(?:-object)?)\s{0,3}\{\s{0,3}\[char\]\s{0,3}\(?\s{0,3}\$_\s{0,3}(?:(-bxor|[-+])\s{0,3}(0x[0-9a-f]{1,4}|\d{1,5}))?\s{0,3}\)?\s{0,3}\}/gi;
+
+/**
+ * 0.1.28: a list of numbers piped into "[char]($_ - 7)" (or + or -bxor, or no
+ * offset at all) is how 2026 paste-and-run pages hide a command name from the
+ * plain "[char]105" decoder. The list directly before the pipe is decoded once,
+ * for matching only, and only when every result is a printable character.
+ * Bounded: at most 12,000 characters before each pipe are read.
+ */
+function decodeIntPipelines(t: string): string {
+  if (!t.includes('$_') || !/\[char\]/i.test(t)) return t;
+  let out = '';
+  let last = 0;
+  INT_PIPE_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = INT_PIPE_RE.exec(t)) !== null) {
+    let start = m.index;
+    const floor = Math.max(last, m.index - 12_000);
+    while (start > floor) {
+      const c = t.charCodeAt(start - 1);
+      // digits, comma, space, tab, brackets, @
+      if ((c >= 0x30 && c <= 0x39) || c === 0x2c || c === 0x20 || c === 0x09 || c === 0x28 || c === 0x29 || c === 0x40) start--;
+      else break;
+    }
+    const list = t.slice(start, m.index).match(/\d{1,5}/g);
+    if (list === null || list.length < 4) continue;
+    const k = m[2] === undefined ? 0 : Number(m[2]);
+    const op = m[1]?.toLowerCase();
+    let decoded = '';
+    let printable = true;
+    for (const n of list) {
+      const v = Number(n);
+      const code = op === undefined ? v : op === '+' ? v + k : op === '-' ? v - k : v ^ k;
+      if (code !== 9 && code !== 10 && (code < 0x20 || code > 0x7e)) {
+        printable = false;
+        break;
+      }
+      decoded += String.fromCharCode(code);
+    }
+    if (!printable) continue;
+    out += t.slice(last, start) + decoded;
+    last = INT_PIPE_RE.lastIndex;
+  }
+  return last === 0 ? t : out + t.slice(last);
+}
 const UNC_HOST_RE = /\\\\([a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1,10})(?:@(?:ssl|\d{2,5}))?\\/gi;
 const PRIVATE_SUFFIX_RE = /\.(?:local|lan|corp|internal|intranet|home|home\.arpa|localdomain|ad|domain)$/i;
 
@@ -114,6 +161,12 @@ export function deobfuscateCommand(text: string): { text: string; tricks: string
       t = next;
     }
   }
+  // 0.1.28: "[char](98+7)" is folded to "[char]105" first, and number lists with an offset are decoded.
+  const piped = decodeIntPipelines(t.replace(/\[char\]\s{0,3}\(\s{0,3}(\d{1,5})\s{0,3}([-+])\s{0,3}(\d{1,5})\s{0,3}\)/gi, (_m, a: string, op: string, b: string) => `[char]${Math.max(0, op === '+' ? Number(a) + Number(b) : Number(a) - Number(b))}`));
+  if (piped !== t) {
+    tricks.push('character codes');
+    t = piped;
+  }
   const charCodes = t.replace(/(?:\[char\]\s{0,3}(?:0x[0-9a-f]{1,4}|\d{1,5})\s{0,3}\+?\s{0,3}){2,}/gi, (run) => {
     const codes = run.match(/0x[0-9a-f]{1,4}|\d{1,5}/gi) ?? [];
     return codes.map((c) => String.fromCharCode(Number(c) & 0xffff)).join('');
@@ -125,7 +178,7 @@ export function deobfuscateCommand(text: string): { text: string; tricks: string
       .join(''),
   );
   if (charArrays !== t) {
-    tricks.push('character codes');
+    if (!tricks.includes('character codes')) tricks.push('character codes');
     t = charArrays;
   }
   // 0.1.19: strings built at run time ("'iZZwr'.Replace('ZZ','')", "('i','e','x') -join ''") and variables that hold a

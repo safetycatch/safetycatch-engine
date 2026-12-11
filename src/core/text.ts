@@ -351,6 +351,50 @@ export function rx(source: string, flags = ''): RegExp {
   return new RegExp(replaced, f);
 }
 
+/** Latin letters with a mark -> the plain letter people type when they leave the mark out. */
+const PLAIN_LETTER: Readonly<Record<string, string>> = {
+  á: 'a', à: 'a', â: 'a', ã: 'a', ä: 'a',
+  é: 'e', è: 'e', ê: 'e', ë: 'e',
+  í: 'i', ì: 'i', î: 'i', ï: 'i',
+  ó: 'o', ò: 'o', ô: 'o', õ: 'o', ö: 'o',
+  ú: 'u', ù: 'u', û: 'u', ü: 'u',
+  ñ: 'n', ç: 'c',
+};
+
+/**
+ * Make a phrase pattern match text typed without accents (0.1.28): every
+ * accented Latin letter in `source` also accepts its plain letter, so
+ * "número" matches "numero". Scam texts in Spanish, Portuguese, French and
+ * Italian are very often written this way. Inside a character class the plain
+ * letter is added to the class; elsewhere the letter becomes a two-letter
+ * class. Escapes and range end points are left alone.
+ */
+export function accentTolerant(source: string): string {
+  let out = '';
+  let inClass = false;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source.charAt(i);
+    if (ch === '\\') {
+      out += ch + source.charAt(i + 1);
+      i += 1;
+      continue;
+    }
+    if (ch === '[' && !inClass) inClass = true;
+    else if (ch === ']' && inClass) inClass = false;
+    const plain = PLAIN_LETTER[ch];
+    if (plain === undefined) {
+      out += ch;
+    } else if (!inClass) {
+      out += `[${ch}${plain}]`;
+    } else if (source.charAt(i + 1) === '-' || source.charAt(i - 1) === '-') {
+      out += ch; // end point of a range such as [à-ÿ]
+    } else {
+      out += ch + plain;
+    }
+  }
+  return out;
+}
+
 /** First match of `re` in `text` as `{ index, text }`, resetting `lastIndex` for global regexes. */
 export function firstMatch(re: RegExp, text: string): { index: number; text: string } | undefined {
   re.lastIndex = 0;

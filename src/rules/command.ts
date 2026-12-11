@@ -221,6 +221,32 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     patterns: [/-bxor\s*(?:0x[0-9a-f]{1,8}|\d{1,5}|\$\w{1,40})/i],
   },
   {
+    // 0.1.28: "[char]($_ - 7)" over a list of numbers, or "[char](98+7)": arithmetic so that no plain character code appears.
+    id: 'cmd.ps.arithmetic-chars',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 35,
+    title: 'Builds words from numbers with arithmetic',
+    detail: 'The command turns a list of numbers into letters by adding, subtracting or XOR-ing a constant. Nothing honest needs to spell a command this way; it is done so that people and security tools cannot read it.',
+    tags: ['obfuscation'],
+    patterns: [
+      /\[char\]\s{0,3}\(\s{0,3}\$_\s{0,3}(?:-bxor|[-+])\s{0,3}(?:0x[0-9a-f]{1,4}|\d{1,5})\s{0,3}\)/i,
+      /(?:\[char\]\s{0,3}\(\s{0,3}\d{1,5}\s{0,3}[-+]\s{0,3}\d{1,5}\s{0,3}\)\s{0,3}[+,]?\s{0,3}){3}/i,
+    ],
+    refs: ['https://blueteam.cool/posts/clickfix-2026-stage0/'],
+  },
+  {
+    // 0.1.28: saved credentials for a remote host with the password on the command line (seen before regsvr32 from a share).
+    id: 'cmd.win.cmdkey-remote',
+    analyzer: 'command',
+    severity: 'low',
+    weight: 20,
+    title: 'Saves a password for another computer',
+    detail: 'cmdkey stores a user name and password for a remote computer. Pasted commands use it so that the next step can load a file from that computer without asking you.',
+    tags: ['credential-store'],
+    patterns: [/\bcmdkey(?:\.exe)?\b[^\n]{0,40}?\/add:\s?["']?(?![^\s"']{0,80}\.(?:local|lan|corp|internal|intranet|home)\b)(?!(?:10|127|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.)[^\s"']{3,80}["']?[^\n]{0,120}?\/pass(?:word)?:\s?\S/i],
+  },
+  {
     id: 'cmd.ps.char-codes',
     analyzer: 'command',
     severity: 'medium',

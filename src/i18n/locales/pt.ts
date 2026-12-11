@@ -109,6 +109,8 @@ export const pt: Catalog = {
   'msg.combo.fee-link.detail': 'A mensagem junta uma história de encomenda, pedágio, imposto ou prêmio com um link para um site que não é da empresa verdadeira. É assim que campanhas em massa de "smishing" roubam dados de cartão.',
   'msg.combo.family-impersonation.title': 'Golpe do "Oi mãe, esse é meu número novo"',
   'msg.combo.family-impersonation.detail': 'Alguém diz ser da sua família com um número novo e pede ajuda ou dinheiro. Ligue para o número antigo do seu parente antes de fazer qualquer coisa.',
+  'msg.combo.family-emergency.title': 'História de emergência com um pedido de dinheiro',
+  'msg.combo.family-emergency.detail': 'Quem escreve diz que sofreu um acidente ou foi preso e que precisa de dinheiro ou de fiança com urgência. É o golpe da "emergência familiar", e vozes e jeitos de escrever podem ser imitados. Desligue ou pare de responder e ligue para a pessoa no número que você já tem. Uma palavra-chave da família, que só vocês conhecem, resolve isso depressa.',
   'msg.combo.threat-callback.title': 'Alerta sobre a sua conta mais um número para ligar',
   'msg.combo.threat-callback.detail': 'A mensagem diz que a sua conta ou cartão tem um problema e pede que ligue para um número que ela mesma indica. Os golpistas atendem essas chamadas e pedem os dados do cartão ou os seus códigos.',
   'msg.combo.authority-callback.title': "Ameaça da polícia ou do governo mais um número para ligar",

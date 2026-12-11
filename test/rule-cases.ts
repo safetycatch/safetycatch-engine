@@ -50,6 +50,8 @@ export const RULE_CASES: Record<string, RuleCase> = {
   'cmd.ps.webclient': { pos: [arm('(New-Object Net.Web¦Client).Download¦File("https://example.com/a.zip","a.zip")')], neg: ['New-Object System.Collections.ArrayList'] },
   'cmd.ps.base64': { pos: [arm('[Convert]::FromBase¦64String($b)')], neg: ['[Convert]::ToBase64String($b)'] },
   'cmd.ps.xor': { pos: ['$b[$i] = $b[$i] -bxor 0x5A'], neg: ['$a -band 0xFF'] },
+  'cmd.ps.arithmetic-chars': { pos: ['(94,108,123,52,75,104,123,108) | % {[char]($_ - 7)}', '[char](98+7)+[char](94+7)+[char](113+7)'], neg: ['$p=@(80,443,8080); Test-NetConnection -Port $p[0]', '[char](65)', '$total = ($a + 7)'] },
+  'cmd.win.cmdkey-remote': { pos: ['cmdkey /add:files.example.com /user:guest /pass:Welcome1'], neg: ['cmdkey /add:fileserver.corp.local /user:me /pass:x', 'cmdkey /list', 'cmdkey /add:10.0.0.5 /user:me /pass:x'] },
   'cmd.ps.char-codes': { pos: ['[char]105+[char]101+[char]120+[char]32'], neg: ['[char]65'] },
   'cmd.ps.backtick': { pos: ['in`vo`ke`ex'], neg: ['Write-Host "line`nnext"'] },
   'cmd.ps.format-string': { pos: ['("{2}{0}{1}" -f "ex","p","I")'], neg: ['"{0} items" -f $n'] },
@@ -820,6 +822,18 @@ export const RULE_CASES: Record<string, RuleCase> = {
   'msg.combo.family-impersonation': {
     pos: ['Hi Mum, this is my new number', 'Hallo mama, mijn telefoon is kapot. Dit is mijn nieuwe nummer, kun je me een WhatsApp sturen?', 'Hallo Mama, mein Handy ist kaputt. Das ist meine neue Nummer, die kannst du speichern.'],
     neg: ['Hi Mum, see you at dinner', 'Hallo mama, ik ben om zes uur thuis', 'Hallo Mama, ich komme heute später'],
+  },
+  'msg.emergency-story': {
+    pos: ['mom i was in a car accident', 'i crashed the car on the way home', 'estoy detenido en la comisaria', 'tive um acidente hoje'],
+    neg: ['i am at the hospital for my check-up', 'there was an accident on the m4, traffic is slow', 'the car is in the garage'],
+  },
+  'msg.bail-request': {
+    pos: ['i need bail by tonight', 'they want 4000 for the bail bond', 'necesito dinero para la fianza'],
+    neg: ['the judge denied the request', 'bailing out of the meeting early'],
+  },
+  'msg.combo.family-emergency': {
+    pos: ['I crashed the car and I need bail, please dont tell Dad', 'Grandma I was arrested. Can you send money today?', 'Tuve un accidente, me puedes enviar dinero'],
+    neg: ['I am at the hospital for my check-up, see you later', 'I was in an accident but I am fine, home soon', 'Can you send money for the school trip'],
   },
   'msg.combo.payment-pressure': { pos: ['Act now and buy Google Play gift cards to pay the fine'], neg:['I bought a gift card for mum'] },
   'msg.combo.job-investment': { pos: ['Part-time job, earn $300 per day. Contact us on WhatsApp'], neg: ['Part-time job available at our cafe'] },

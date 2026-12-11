@@ -154,9 +154,27 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
     b.add(`msg.code.${code.purpose}`, { evidence: code.code });
   }
 
+  // "We could not deliver your parcel; collect it tomorrow at the post office" with no link, no number to call,
+  // no fee and no address to confirm is what carriers really send: there is nothing in it to act on. Kept as a
+  // low note instead of a warning.
+  if (found.length === 0 && b.has('msg.delivery-fee') && PICKUP_RE.test(norm.text) && !PARCEL_ASK_RE.test(norm.text) && !CALLABLE_RE.test(raw)) {
+    const notice = b.findings.find((f) => f.ruleId === 'msg.delivery-fee');
+    b.remove((f) => f.ruleId === 'msg.delivery-fee');
+    b.add('msg.delivery-fee', notice?.evidence === undefined ? { severity: 'low' } : { severity: 'low', evidence: notice.evidence });
+  }
+
   b.applyCombos(MESSAGE_RULES);
   return b.build();
 }
+
+/** A place where a parcel is collected in person. */
+const PICKUP_RE =
+  /\b(?:post office|parcel ?shop|pick-?up point|collection point|parcel locker|bureau de poste|point (?:relais|de retrait)|loja ctt|ponto de (?:recolha|entrega)|posto (?:de|dos) correios|ag[eê]ncia dos correios|oficina de correos|punto de recogida|postfiliale|paketshop|packstation|afhaalpunt|pakketpunt|postnl-punt|ufficio postale|punto di ritiro|kantor pos)\b/i;
+/** Anything a parcel scam asks for: money, an address, a click or a reply. */
+const PARCEL_ASK_RE =
+  /\b(?:fees?|charges?|pay(?:ment)?|customs|dut(?:y|ies)|tax(?:es)?|address|click|tap|reply|confirm|verify|update|frais|pa[iy]e(?:r|z|ment)|douan\w*|adresse|cliqu\w*|confirm\w*|r[eé]pond\w*|taxas?|pag(?:ar|ue|amento)|alf[aâ]ndega|endere[cç]o|morada|cli(?:que|car)|respond\w*|tasas?|tarifas?|pagos?|aduanas?|direcci[oó]n|haz clic|pulsa|geb[uü]hr\w*|zoll\w*|zahl\w*|adresse|klick\w*|best[aä]tig\w*|kosten|betaal\w*|adres|klik\w*|bevestig\w*|spese|pagament\w*|dogan\w*|indirizzo|clicca\w*|conferma\w*|biaya|bayar|alamat|klik|konfirmasi)\b/i;
+/** A phone number or a short code to write to. */
+const CALLABLE_RE = /\d[\d\s().-]{6,}\d/;
 
 /** The "if this was not you" line companies print under a code ("If you did not request this, call ..."). */
 const NOT_YOU_RE = /^\s*(?:if\b|not you)/i;

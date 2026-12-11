@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.28] - 2026-12-11
+
+Second round from the audit of the engine against 2025-2026 reports (research notes "SafetyCatch code audit 2026"): scam messages in more languages, the family-emergency scam, and three command tricks. Link and page rules are unchanged.
+
+### Added
+
+- **Family emergency with a request for money** (`msg.combo.family-emergency`, high). "Grandma, I had an accident, I am at the police station, I need bail money." The FBI's May 2025 notice (IC3 PSA250515) describes these calls and texts, now often with a cloned voice. Two silent signals count together: an emergency story (an accident, an arrest, a hospital) and a request for bail, a lawyer's fee, a wire, gift cards, crypto or any payment. The story alone, or a request for money alone, does not fire it. English, Spanish, Portuguese and French; the advice is to hang up and call the person on the number you already have. Translated into the seven other interface languages.
+- **Number lists decoded with a constant** (`cmd.ps.arithmetic-chars`, medium). 2026 ClickFix commands hide their words as a list of numbers piped into `[char]($_ - 7)`, `[char]($_ -bxor 5)` or written as `[char](98+7)`, so that no plain character code appears. The engine now decodes these lists (only when every result is a readable character, and only the last 12,000 characters before the pipe) and matches its rules against the decoded text, so the hidden command is judged as what it is.
+- **A password saved for a public host** (`cmd.win.cmdkey-remote`, low): `cmdkey /add:<host> /user: /pass:` for a host that is not a company or private name. Seen before a file is loaded from a share with regsvr32. Hosts ending in .local, .lan, .corp, .internal, .intranet or .home and private addresses do not count.
+
+### Changed
+
+- **Patterns in other languages also match text typed without accents.** Many people, and many scam senders, write "numero", "nao" or "telefono". Every accented letter in a non-English phrase pattern now also accepts its plain letter ("`ú`" matches "u"). The reverse is not done: a pattern written without an accent does not match the accented letter unless it says so.
+- **More scam wording in Spanish, Portuguese, French, Italian, German, Dutch, Indonesian, Hindi, Urdu and Arabic** for existing rules: "do it through this link" (`msg.link-cta`), unpaid road tolls (`msg.toll`), e-challan and e-tilang traffic fines (`msg.gov-fine`), recruiter openers and daily pay (`msg.recruiter-opener`, `msg.daily-pay`), "write to me on WhatsApp/Telegram" (`msg.move-to-chat`), payment-app requests such as Bizum, UPI apps, JazzCash, DANA, OVO and GoPay (`msg.money-request`, low), "this is my new number, my phone broke" (`msg.new-number`), and more tax and government agency names (`msg.gov-agency`). All of these are marked as needing review by a native speaker.
+- **A parcel notice that only says where to collect the parcel is a low note, not a warning.** "We could not deliver your parcel; you can collect it tomorrow at the post office" with no link, no number to call, no fee and no address to confirm has nothing in it to act on, and is what carriers really send. With any of those, the warning stays.
+- **Braille blanks (U+2800) and the Ogham space (U+1680)** count as padding in `cmd.padding.spaces` (a command pushed out of sight behind a long run of blank-looking characters).
+
+### Not done, and why
+
+- Wrong-number openers in other languages: no samples to check against. Family greetings in Hindi, Urdu and Arabic: the bare words are too common in honest messages.
+- Bank-transfer wording in other languages went into the low `msg.money-request` rule only: friends really do write "hazme un bizum".
+
 ## [0.1.27] - 2026-12-11
 
 From an audit of the engine against 2025-2026 reports (research notes "SafetyCatch code audit 2026"). Command and message rules; link and page rules are unchanged.

@@ -3,7 +3,7 @@
 // Rule format for SafetyCatch detection content. See docs/RULES.md.
 
 import { type Clauses, requiredClauses } from '../core/prefilter.ts';
-import { rx } from '../core/text.ts';
+import { accentTolerant, rx } from '../core/text.ts';
 import type { AnalyzerName, RiskLevel } from '../types.ts';
 
 /** A phrase pattern in a specific language. */
@@ -79,8 +79,10 @@ export function asLangPattern(p: RegExp | LangPattern): LangPattern {
  * `source` becomes a script-aware word boundary (see `rx`). Non-English
  * patterns are flagged for native review automatically.
  */
-export function phrase(lang: string, source: string, flags = ''): LangPattern {
+export function phrase(lang: string, rawSource: string, flags = ''): LangPattern {
   let compiled: RegExp | undefined;
+  // 0.1.28: patterns in other languages also match text typed without accents.
+  const source = lang === 'en' || lang === '*' ? rawSource : accentTolerant(rawSource);
   return {
     lang,
     needsNativeReview: lang !== 'en' && lang !== '*',
