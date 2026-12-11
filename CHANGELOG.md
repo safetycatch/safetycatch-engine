@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.27] - 2026-12-11
+
+From an audit of the engine against 2025-2026 reports (research notes "SafetyCatch code audit 2026"). Command and message rules; link and page rules are unchanged.
+
+### Added
+
+- **MSBuild running a downloaded project** (`cmd.lolbin.msbuild`, high). The PHALT#BLYX fake blue screen (Securonix, January 2026) has the pasted PowerShell find `msbuild.exe` and build a project file it just downloaded. Fires when MSBuild is pointed at a temporary, AppData, Downloads, Public or ProgramData folder, a web address or a network share, or appears together with a download command. A developer building a solution in a project folder does not count.
+- **.NET install tools running a file** (`cmd.lolbin.dotnet-tools`, medium): InstallUtil, RegAsm and RegSvcs with `/U`, `/logfile=`, or a file in a temporary or public folder, on a server or a share.
+- **tar unpacking a file named like a document** (`cmd.win.tar-masquerade`, medium; high or critical together with a download and a start): 2026 ClickFix commands download an archive called `invoice.pdf` and unpack it with the tar built into Windows (blueteam.cool, "ClickFix 2026 stage 0"). Only the archive name (after `-f`) counts, so `tar -xf backup.tar notes.txt` stays quiet.
+- `msbuild` joins the words looked for after undoing obfuscation (`cmd.obfuscation.hidden-keyword`).
+
+### Changed
+
+- **Curly quotes are read as quotes.** PowerShell treats U+2018 to U+201E as quotes, as it treats en and em dashes as "-" (PowerShell team blog). The engine already folded the dashes; now a command name split across curly-quoted pieces is joined again.
+- **Native digits** (Arabic-Indic, Extended Arabic-Indic for Urdu and Persian, Devanagari, Bengali) are read as 0-9 in messages and pages, one character for one, so numbers, amounts and codes written in them match the same rules.
+- **Phone numbers with dots** ("call 888.555.0199") count as numbers to call.
+- **regsvr32 loading a DLL, OCX or scriptlet straight from a network share** now fires `cmd.lolbin.regsvr32` (CyberProof, 2026), not only the `/i:` web-address form.
+- **mshta needs something to run** (an address, a path, a variable, a quote or a script), or must be written as a full path to `mshta.exe`. A sentence that only names mshta, copied from a threat report, is no longer treated as the attack (the clipboard guard rewrites high-rated text).
+
+### Results
+
+Rules frozen at commit `3fa2b57` (`src/` SHA-256 `a90696e6c14ec63fe0dffe07b168f8563ee9784c95637f54e962c914c03cb746`), then the test and held-out splits were run once. Test split against 0.1.25: Atomic Red Team 110 caught (was 109), honest commands 53 false alarms (unchanged), all message and link sets unchanged. Held-out vendor ClickFix catalog: 45 of 52 caught (was 44). Dev split against 0.1.26: no new false alarm on any honest set. See BENCHMARKS.md.
+
 ## [0.1.26] - 2026-12-11
 
 Code-relay pages, second pass: more of the wording scam pages use, checked against honest pages that also ask for codes, and a new benchmark of honest web pages. Page rules only; message, link and command results are unchanged.

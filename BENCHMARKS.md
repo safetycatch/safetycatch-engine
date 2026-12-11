@@ -4,6 +4,23 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.27 (2026-12-11): 2026 command tricks, native digits
+
+Rules frozen at commit `3fa2b57` (`src/` SHA-256 `a90696e6c14ec63fe0dffe07b168f8563ee9784c95637f54e962c914c03cb746`), tuned on the dev split only; then the test and held-out splits were run once.
+
+| Set | 0.1.25 | 0.1.27 |
+|---|---|---|
+| Atomic Red Team commands, test split (caught / 781) | 109 | 110 |
+| Honest commands (NL2Bash + tldr), test split, false alarms | 53 | 53 |
+| ClickFix Command Catalog, held out (caught / 52) | 44 | 45 |
+| Message and link sets, test split | | unchanged |
+
+Dev tuning removed one false alarm the first draft of the tar rule caused (it read a member name such as `notes.txt` as the archive). The dev split then matched 0.1.26 on every honest set. One Atomic Red Team test command that only names `-MSHTAFilePath ...\mshta.exe` kept its level through the full-path form of the mshta rule.
+
+What this does not measure: none of the public sets has MSBuild or tar-as-document ClickFix payloads, messages with native digits, or dotted phone numbers. The evidence for those is `test/research-0.1.27.test.ts` and the rule cases. The IMC25 set masks numbers, so native digits cannot move its recall.
+
+Raw numbers: `bench/results/test-0.1.27.{json,txt}`, `holdout-0.1.27.{json,txt}`.
+
 ## 0.1.26 (2026-12-11): code-relay pages on honest web pages
 
 New benchmark `bench/web-pages.ts`: the plain text of real web pages from Common Crawl (crawl CC-MAIN-2026-47, November 2026). WET files 00000 and 25000 of `wet.paths` are the dev split (43,061 pages), 50000 and 75000 the test split (43,200 pages). Only pages that mention a code are kept (4,394 dev, 4,266 test), cut to 20,000 characters as the extension does. Nearly all pages on the open web are honest, so a warning here counts as a false alarm (an upper bound: a real scam page in the crawl would count too).
