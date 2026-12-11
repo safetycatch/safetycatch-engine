@@ -98,7 +98,9 @@ export function deobfuscateCommand(text: string): { text: string; tricks: string
   if (t.length !== text.length) tricks.push('invisible characters');
   const nfkc = t.normalize('NFKC');
   if (nfkc !== t) tricks.push('look-alike characters');
-  t = nfkc.replace(/[\u2013\u2014\u2015]/g, '-');
+  // PowerShell reads en and em dashes as "-" and curly quotes as quotes (0.1.27: quotes too, so a command name split
+  // across curly-quoted pieces is joined again; https://devblogs.microsoft.com/powershell/em-dash-en-dash-dash-dash-dash/).
+  t = nfkc.replace(/[\u2013\u2014\u2015]/g, '-').replace(/[\u2018\u2019\u201a\u201b]/g, "'").replace(/[\u201c\u201d\u201e]/g, '"');
   const steps: ReadonlyArray<readonly [RegExp, string, string]> = [
     [/(?<=[A-Za-z0-9])`(?=[A-Za-z0-9])/g, '', 'backticks'],
     [/(?<=[A-Za-z0-9])\^(?=[A-Za-z0-9])/g, '', 'carets'],

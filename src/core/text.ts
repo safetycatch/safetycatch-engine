@@ -189,6 +189,16 @@ export function normalizeForMatch(input: string): Normalized {
       i++;
       continue;
     }
+    // 0.1.27: Arabic-Indic, Extended Arabic-Indic (Urdu, Persian), Devanagari and Bengali digits fold one to one to
+    // 0-9, so phone numbers, amounts and codes written in them match the same rules (spans stay valid).
+    if (width === 1 && ((code >= 0x660 && code <= 0x669) || (code >= 0x6f0 && code <= 0x6f9) || (code >= 0x966 && code <= 0x96f) || (code >= 0x9e6 && code <= 0x9ef))) {
+      grow(1);
+      out[n] = 0x30 + (code >= 0x9e6 ? code - 0x9e6 : code >= 0x966 ? code - 0x966 : code >= 0x6f0 ? code - 0x6f0 : code - 0x660);
+      map[n++] = i;
+      lastWasSpace = false;
+      i++;
+      continue;
+    }
     if (lowerAll !== undefined) {
       grow(2);
       out[n] = lowerAll.charCodeAt(i);

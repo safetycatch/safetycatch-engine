@@ -370,8 +370,56 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     title: 'Runs a web page as a program (mshta)',
     detail: 'mshta runs HTML applications with full access to your computer. ClickFix attacks use it to run code from a website.',
     tags: ['lolbin', 'execute', 'download'],
-    patterns: [/\bmshta(?:\.exe)?\b/i],
+    // 0.1.27: needs something to run after the name (an address, path, variable, quote or script), so a sentence that
+    // only names mshta (copied from a threat report) is not treated as the attack itself.
+    patterns: [/\bmshta(?:\.exe)?(?=["']?(?:\s{1,5}(?:["'(]|https?:|vbscript:|javascript:|about:|\\\\|[$%]|[a-z]:\\|[\w.-]+\.(?:hta|html?|exe|txt|jpg|png|pdf|mp[34])\b|\w+:\/\/)|\s*\())/i, /[\\/]mshta\.exe\b/i],
     refs: [...CLICKFIX_REFS, ...LOLBAS],
+  },
+  {
+    // 0.1.27: the PHALT#BLYX fake blue screen (Securonix, January 2026) has the pasted PowerShell find msbuild.exe and
+    // build a project file it downloaded; Elastic's ClickFix rule lists msbuild among the tools to watch.
+    id: 'cmd.lolbin.msbuild',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 60,
+    title: 'Uses the Windows build tool to run a downloaded project (MSBuild)',
+    detail: 'MSBuild can run code written inside a project file. Pasted commands use it to run a file they just downloaded, from a temporary folder or a network share, because it is a trusted Windows tool.',
+    tags: ['lolbin', 'execute'],
+    patterns: [
+      /\bmsbuild(?:\.exe)?["']?\b[^\n]{0,200}?(?:https?:\/\/|\\\\[a-z0-9]|%temp%|%tmp%|\$env:te?mp|\\temp\\|\\appdata\\|%appdata%|%localappdata%|\$env:(?:local)?appdata|\\downloads\\|\\users\\public\\|%public%|\\programdata\\)/i,
+      /\b(?:iwr|invoke-webrequest|irm|invoke-restmethod|downloadfile|downloadstring|curl(?:\.exe)?|wget|bitsadmin|certutil|start-bitstransfer)\b[\s\S]{0,400}?\bmsbuild\b|\bmsbuild\b[\s\S]{0,400}?\b(?:iwr|invoke-webrequest|downloadfile|curl(?:\.exe)?|wget|start-bitstransfer)\b/i,
+    ],
+    refs: ['https://www.securonix.com/blog/analyzing-phaltblyx-how-fake-bsods-and-trusted-build-tools-are-used-to-construct-a-malware-infection/', ...LOLBAS],
+  },
+  {
+    // 0.1.27: InstallUtil, RegAsm and RegSvcs run code inside a .NET file when asked to "uninstall" or register it.
+    id: 'cmd.lolbin.dotnet-tools',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 45,
+    title: 'Uses a .NET install tool to run a file (InstallUtil, RegAsm, RegSvcs)',
+    detail: 'These Windows tools run code inside the file they are given. Pasted commands point them at a file in a temporary or public folder, or on a server.',
+    tags: ['lolbin', 'execute'],
+    patterns: [
+      /\b(?:installutil|regasm|regsvcs)(?:\.exe)?["']?\b[^\n]{0,200}?(?:\/u\b|\/logfile=|https?:\/\/|\\\\[a-z0-9]|%temp%|%tmp%|\$env:te?mp|\\temp\\|\\appdata\\|%appdata%|\$env:appdata|\\downloads\\|\\users\\public\\|%public%)/i,
+    ],
+    refs: LOLBAS,
+  },
+  {
+    // 0.1.27: 2026 ClickFix commands download an archive named like a document and unpack it with the tar built into
+    // Windows (blueteam.cool, "ClickFix 2026 stage 0", vector 8).
+    id: 'cmd.win.tar-masquerade',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 45,
+    title: 'Unpacks a file that is named like a document',
+    detail: 'The command uses tar to unpack a file whose name ends like a document or picture. Real documents are not archives; this hides a program inside a harmless-looking name.',
+    tags: ['concealment', 'execute'],
+    // The archive itself (the name after -f) must be the "document"; "tar -xf backup.tar notes.txt" only names a member.
+    patterns: [
+      /\btar(?:\.exe)?\s+(?:-{1,2}[a-z]+\s+){0,3}-{0,2}[a-z]*x[a-z]*f\s*["']?[^\s"'|&;]*\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|txt|mp[34])["']?(?=[\s|&;)]|$)/i,
+      /\btar(?:\.exe)?\s+(?=(?:[^\n|&;]*\s)?(?:-[a-z]*x|--extract\b))(?:-{1,2}[a-z]+\s+){0,4}(?:-f|--file[= ])\s*["']?[^\s"'|&;]*\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|txt|mp[34])["']?(?=[\s|&;)]|$)/i,
+    ],
   },
   {
     id: 'cmd.lolbin.rundll32',
@@ -394,7 +442,8 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     title: 'Uses regsvr32 to run code from the internet',
     detail: 'regsvr32 can fetch and run a script from a web address. This trick is known as "Squiblydoo".',
     tags: ['lolbin', 'execute', 'download'],
-    patterns: [/\bregsvr32(?:\.exe)?\b[^\n]{0,160}?(?:\/i:\s*["']?(?:https?:|\\\\)|scrobj\.dll|https?:\/\/)/i],
+    // 0.1.27: also a DLL or scriptlet loaded straight from a network share (CyberProof, 2026).
+    patterns: [/\bregsvr32(?:\.exe)?\b[^\n]{0,160}?(?:\/i:\s*["']?(?:https?:|\\\\)|scrobj\.dll|https?:\/\/|\\\\[a-z0-9][^\s"'\n]{0,200}?\.(?:dll|ocx|sct)\b)/i],
     refs: LOLBAS,
   },
   {
@@ -1554,6 +1603,7 @@ export const HIDDEN_KEYWORDS: readonly string[] = [
   'certutil',
   'rundll32',
   'regsvr32',
+  'msbuild',
   'msiexec',
   'cmd.exe',
   'wscript',
