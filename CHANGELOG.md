@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.33] - 2026-12-15
+
+### Fixed
+
+- A PowerShell command lookup by wildcard written as a call, without spaces (`.(gcm('i?x'))(…)`), counts as running text as code (`cmd.ps.iex`), as the spaced form already did. A wildcard lookup of the download command (`.(gcm('i*e-r*d'))('https://…')`, which finds Invoke-RestMethod) together with an address counts as a download, so the whole line is `cmd.combo.download-execute` (high). Before, the 58-character line was safe. Found in the third audit and checked in Windows PowerShell 5.1.
+
+### Checked
+
+- 2,515 tests. Benchmarks: every count on the dev, test and held-out splits is the same as 0.1.32.
+
 ## [0.1.32] - 2026-12-15
 
 Fixes from the third audit: a multi-agent code review that tried to get attacks past the engine, with every finding re-checked by a second agent before it was fixed.
