@@ -6,7 +6,20 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 ## 0.1.30 (2026-12-15): scam texts that need no link
 
-RESULTS_PLACEHOLDER
+Rules frozen at commit `3816153` (`src/` SHA-256 `ad0504f5f3241af1a2fb27ab0dbbdedd23224c15c9947ddd62f8b5319fbf7692`), tuned on the dev split only; then the test and held-out splits were run once.
+
+| Set (test split unless noted) | 0.1.29 | 0.1.30 |
+|---|---|---|
+| IMC25 reported smishing, all languages (flagged / 12,307) | 4,342 (35.3%) | 4,344 (35.3%) |
+| Every other message, link and command set (15 sets), including all honest sets | | unchanged |
+| Held-out sets (6) | | unchanged |
+| Dev split, all 20 sets | | unchanged |
+
+What this shows: the new rules cost nothing on the public honest sets (no new false alarm on any of them) and gain almost nothing on the public scam sets (two more reported texts flagged).
+
+What this does not measure: the release itself. A fraud alert that asks for YES or NO and promises a call, a fine paid by QR code, a dial code that forwards calls and a broken-phone request for money carry no link, and the public scam sets were collected for their links. The evidence for those rules is `test/research-0.1.30.test.ts`, whose texts were written for the test and not collected from real senders. Their false-alarm rate on real honest texts of the same kind (real bank alerts, real QR-code notices, telecom help texts with dial codes) is not known.
+
+Raw numbers: `bench/results/test-0.1.30.{json,txt}`, `holdout-0.1.30.{json,txt}`.
 
 ## 0.1.29 (2026-12-15): false alarms on honest messages and everyday commands
 

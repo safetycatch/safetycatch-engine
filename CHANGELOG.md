@@ -22,7 +22,7 @@ Scam texts that need no link. Second part of the second audit (research notes "S
 
 ### Measured
 
-- Dev split, before and after: every one of the 20 sets is unchanged (no new false alarm, no new detection). The public sets hold almost none of these shapes: their scam texts were collected for their links.
+- Dev split, before and after: every one of the 20 sets is unchanged (no new false alarm, no new detection). Test split, run once after the freeze: IMC25 smishing 4,342 to 4,344 flagged of 12,307; the other 15 sets and the 6 held-out sets unchanged. The public sets hold almost none of these shapes: their scam texts were collected for their links.
 
 ### Limits
 
