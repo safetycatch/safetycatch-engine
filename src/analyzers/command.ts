@@ -8,7 +8,7 @@ import { levelRank } from '../core/levels.ts';
 import { capInput, countInvisible, safeEvidence, stripInvisible, trimEndWhile } from '../core/text.ts';
 import { extractUrls } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
-import { COMMAND_RULES, HIDDEN_KEYWORDS, KNOWN_INSTALLERS } from '../rules/command.ts';
+import { COMMAND_RULES, HIDDEN_KEYWORDS, INSTALLER_TOOLS, KNOWN_INSTALLERS } from '../rules/command.ts';
 import type { Verdict } from '../types.ts';
 import { analyzeUrlInternal } from './url.ts';
 
@@ -27,6 +27,18 @@ const BLOB_RE = /(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{120,}={0,2}/g;
 const PS_CONTEXT_RE = /\b(?:powershell|pwsh)\b/i;
 // 0.1.28: the Braille blank (U+2800) and the Ogham space (U+1680) render as empty space too.
 const PADDING_RE = /\S([ \t\u00a0\u1680\u2000-\u200a\u202f\u205f\u2800\u3000]{40,})\S/;
+
+/** 0.1.31: a link that opens Script Editor on a Mac with the script in the "script" parameter. */
+const APPLESCRIPT_URL_RE = /\bapplescript:\/\/[^\s"'<>]{0,200}?[?&]script=([^&\s"'<>]{1,20000})/gi;
+
+/** Percent-decoding that never throws: a broken sequence is left as it is. */
+function percentDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s.replace(/%([0-9a-f]{2})/gi, (_m, h: string) => String.fromCharCode(Number.parseInt(h, 16)));
+  }
+}
 
 const INT_PIPE_RE = /\|\s{0,3}(?:%|foreach(?:-object)?)\s{0,3}\{\s{0,3}\[char\]\s{0,3}\(?\s{0,3}\$_\s{0,3}(?:(-bxor|[-+])\s{0,3}(0x[0-9a-f]{1,4}|\d{1,5}))?\s{0,3}\)?\s{0,3}\}/gi;
 
@@ -80,6 +92,32 @@ const KEYWORD_RES: ReadonlyArray<readonly [string, RegExp]> = HIDDEN_KEYWORDS.ma
   k,
   new RegExp(`(?<![a-z0-9-])${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9-])`, 'i'),
 ]);
+
+const TOOL_RES: ReadonlyArray<{ readonly name: string; readonly domains: readonly string[]; readonly re: RegExp }> = INSTALLER_TOOLS.map((t) => ({
+  name: t.name,
+  domains: t.domains,
+  re: new RegExp(`(?:^|[-.])(?:${t.tokens.join('|')})(?:$|[-.])`),
+}));
+
+/**
+ * The tool whose name a host uses without being on one of that tool's own
+ * domains ("claude-code-macos.example.com"), or undefined. The name must be a
+ * whole part of the host name: "dockerhub-mirror" and "claudette" are not hits.
+ * Hosts on a private suffix (.corp, .internal and similar) are left alone.
+ */
+function lookalikeInstallerTool(rawHost: string): string | undefined {
+  const host = rawHost.toLowerCase();
+  if (PRIVATE_SUFFIX_RE.test(host)) return undefined;
+  const info = hostInfo(host);
+  if (info.isIp || !info.isIcann || !info.domain) return undefined;
+  const own = info.domain.split('.')[0] ?? '';
+  const named = host.slice(0, Math.max(0, host.length - info.domain.length)) + own;
+  for (const tool of TOOL_RES) {
+    if (tool.domains.includes(info.domain)) continue;
+    if (tool.re.test(named)) return tool.name;
+  }
+  return undefined;
+}
 
 /** Tags whose presence means an "official installer" explanation is not enough. */
 const DANGER_TAGS = ['lure', 'concealment', 'stealth', 'encoded', 'obfuscation', 'lolbin', 'defense-evasion', 'remote-access', 'destructive', 'credential-theft', 'in-memory'];
@@ -364,6 +402,14 @@ export function analyzeCommandInternal(input: unknown, depth: number): Verdict {
   }
   SHELL_B64_RE.lastIndex = 0;
 
+  APPLESCRIPT_URL_RE.lastIndex = 0;
+  while ((m = APPLESCRIPT_URL_RE.exec(view)) !== null && decoded.length < MAX_PAYLOADS) {
+    const script = percentDecode(m[1] ?? '');
+    b.add('cmd.mac.applescript-url', { evidence: `script: ${script.slice(0, 100)}` });
+    decodeAndMerge(script, 'Script Editor link');
+  }
+  APPLESCRIPT_URL_RE.lastIndex = 0;
+
   BLOB_RE.lastIndex = 0;
   while ((m = BLOB_RE.exec(view)) !== null && decoded.length < MAX_PAYLOADS) {
     const blob = m[0];
@@ -395,6 +441,8 @@ export function analyzeCommandInternal(input: unknown, depth: number): Verdict {
   const allKnown = urls.length > 0 && installers.every((n) => n !== undefined);
   b.meta['urls'] = urls.map((u) => safeEvidence(u, 200));
   let urlChecks = 0;
+  // Download-and-run in any form: piped into a shell, or fetched and then started.
+  const runsDownload = b.hasTag('pipe-to-shell') || ((b.hasTag('download') || b.hasTag('remote-payload')) && (b.hasTag('execute') || b.hasTag('in-memory')));
   urls.forEach((u, i) => {
     if (installers[i]) return;
     let parsedHost = '';
@@ -405,6 +453,10 @@ export function analyzeCommandInternal(input: unknown, depth: number): Verdict {
       parsedPath = parsed.pathname;
     } catch {
       return;
+    }
+    if (depth === 0 && runsDownload && !b.has('cmd.installer-lookalike')) {
+      const tool = lookalikeInstallerTool(parsedHost);
+      if (tool !== undefined) b.add('cmd.installer-lookalike', { params: { name: tool, host: parsedHost }, evidence: u });
     }
     const platform = platformOf(parsedHost, parsedPath);
     if (platform && (platform.kind === 'paste' || platform.kind === 'file-sharing')) {

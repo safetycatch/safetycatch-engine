@@ -56,6 +56,8 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     patterns: [
       /\b(?:cmd(?:\.exe)?\s{1,5}\/[ck]|(?:ba|z|da)?sh\s{1,5}-c|msiexec|wscript|cscript|rundll32|regsvr32|explorer(?:\.exe)?\s{1,5}\S)/i,
       /(?:^|[;&|]\s{0,3})(?:curl|wget|iwr|irm|python[0-9.]{0,4}|node|perl|ruby|osascript|start)\s/im,
+      // 0.1.31: "%comspec% /c" is cmd.exe under another name (Microsoft, TerminalFix, August 2026).
+      /%comspec%\s{1,5}\/[ck]\b/i,
     ],
   },
   {
@@ -779,6 +781,24 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     patterns: [/\b(?:echo|printf)\s{1,5}["']?[a-z0-9+/]{40,}={0,2}["']?\s*\|\s*base64\s{1,5}(?:-d|-D|--decode)\b/i],
   },
   {
+    id: 'cmd.unix.hidden-url',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 60,
+    title: 'Downloads from an address that is hidden',
+    detail: 'The address to download from is not written out. It is put together when the command runs, from text that is reversed, shifted or encoded, so nobody who reads the command can see where it goes. Honest commands show their address.',
+    tags: ['download', 'obfuscation'],
+    patterns: [
+      // 0.1.31: curl "$(echo '<scrambled text>' | rev)", also with tr, base64 -d, xxd -r and openssl. The scrambled text
+      // must be a literal (no variable), and the substitution must start an argument: a header value
+      // ("Authorization: Basic $(echo -n user:pass | base64)") and a URL with a computed part
+      // ("…/tool-$(uname -m).tar.gz") are everyday commands.
+      /\b(?:curl|wget|fetch)\b[^\n|;&]{0,200}?(?<=[^:=,\s]\s{1,5}["']?)(?:\$\(|`)\s{0,3}(?:echo|printf)\s{1,5}(?:-[a-z]{1,3}\s{1,5})?["']?[^\n$|)`]{8,400}?\|\s{0,3}(?:rev\b|tr\s|base64\s{1,5}(?:-d|-D|--decode)|xxd\s{1,5}-r|openssl\s{1,5}(?:enc|base64)\s[^\n|)]{0,40}-d\b)/i,
+    ],
+    advice: ['advice.cmd.dont-run'],
+    refs: ['https://www.jamf.com/blog/clickfix-macos-script-editor-atomic-stealer/', 'https://pushsecurity.com/blog/installfix'],
+  },
+  {
     id: 'cmd.mac.osascript',
     analyzer: 'command',
     severity: 'medium',
@@ -796,7 +816,11 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     title: 'AppleScript that runs shell commands',
     detail: 'The AppleScript uses "do shell script" to run hidden commands.',
     tags: ['execute'],
-    patterns: [/\bosascript\b[^\n]{0,300}?\bdo\s{1,5}shell\s{1,5}script\b/i],
+    patterns: [
+      /\bosascript\b[^\n]{0,300}?\bdo\s{1,5}shell\s{1,5}script\b/i,
+      // 0.1.31: the same line without the word osascript, as it is written inside a Script Editor link or window.
+      /\bdo\s{1,5}shell\s{1,5}script\b[^\n]{0,300}?\b(?:curl|wget|nscurl|base64|osascript)\b/i,
+    ],
   },
   {
     id: 'cmd.mac.password-prompt',
@@ -1329,6 +1353,11 @@ export const COMMAND_RULES: readonly RuleDef[] = [
       /\bverify(?:ing)?\s{1,3}(?:that\s{1,3})?(?:you\s{1,3}are|you're|i\s{1,3}am)\s{1,3}(?:a\s{1,3})?human\b/i,
       /\bcloudflare\s{1,3}(?:verification|security\s{1,3}check|ray\s{1,3}id)\b/i,
       /\bray\s{1,3}id\s{0,3}[:#]/i,
+      // 0.1.31: a comment at the very end of a command that names a CAPTCHA product, or that has a checking word next
+      // to a number ("# Cloudflare Turnstile: human confirmation 8457"). SigmaHQ's ClickFix rule looks for the same
+      // words after "#" in the Run box history. A comment about a port, version, step or checksum is not one.
+      /\S[ \t]{1,400}(?:#|\/\/)[^\n#]{0,80}\b(?:turnstile|h-?captcha|re-?captcha|anti-?bot|bot-?check)\b[^\n]{0,80}$/i,
+      /\S[ \t]{1,400}#(?![^\n]{0,120}\b(?:port|version|step|issue|ticket|bug|line|rfc|sha\d{0,3}|md5|checksum|pr|build|release|year|since|until)\b)[^\n#]{0,60}\b(?:human|robot|verification|verified|verify|confirmation|validation|identification|challenge)\b[^\n#]{0,40}(?<![0-9a-z.])\d{3,10}(?![0-9a-z.])\s{0,10}$/i,
       L('es', '\\bno soy un robot\\b'),
       L('fr', '\\bje ne suis pas un robot\\b'),
       L('de', '\\bich bin kein roboter\\b'),
@@ -1447,6 +1476,27 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     detail: 'Many developer tools are installed this way, and fake "verify you are human" pages use the same trick. SafetyCatch does not know this address. Run it only if you copied it yourself from the project\'s own website, not because a web page or a message told you to.',
     tags: ['unlisted-installer'],
     advice: ['advice.cmd.installer'],
+  },
+  {
+    id: 'cmd.installer-lookalike',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 70,
+    title: 'Install command from an address that only uses the name of {name}',
+    detail: 'The command downloads and runs a script from {host}. That address has the name of {name} in it but does not belong to that project. Fake install pages, often shown as an ad above the real search result, copy a project\'s install command and change only the address. Get the command from the project\'s own website.',
+    tags: ['brand-lookalike'],
+    advice: ['advice.cmd.dont-run'],
+    refs: ['https://pushsecurity.com/blog/installfix', 'https://www.malwarebytes.com/blog/news/2026/03/fake-claude-code-install-pages-hit-windows-and-mac-users-with-infostealers'],
+  },
+  {
+    id: 'cmd.mac.applescript-url',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 40,
+    title: 'Link that opens Script Editor with a script already written',
+    detail: 'An applescript:// link opens the Script Editor app on a Mac with a script filled in, and one click on Run starts it. Fake "fix" pages began to use this after macOS started to check commands pasted into Terminal. We decoded the script and checked it too. Do not run a script that a web page or a message prepared for you.',
+    tags: ['execute'],
+    refs: ['https://www.jamf.com/blog/clickfix-macos-script-editor-atomic-stealer/', 'https://www.malwarebytes.com/blog/news/2026/04/clickfix-finds-new-way-to-infect-macs'],
   },
 
   // ---------------------------------------------------------------- combinations
@@ -1624,6 +1674,28 @@ export const KNOWN_INSTALLERS: ReadonlyArray<{ readonly name: string; readonly p
   { name: 'direnv', prefixes: ['https://direnv.net/install.sh'] },
   { name: 'Vector', prefixes: ['https://sh.vector.dev'] },
   { name: 'KCL', prefixes: ['https://kcl-lang.io/script/install-cli.sh'] },
+];
+
+/**
+ * Tools that people install with a download-and-run command, and that fake
+ * install pages copy ("InstallFix"). A download-and-run address that has one of
+ * the tokens as a whole host-name part ("claude-code-macos.example.com") and is
+ * not on one of the project's own domains is reported as
+ * `cmd.installer-lookalike`. Tokens are distinctive names only: no short or
+ * everyday words.
+ */
+export const INSTALLER_TOOLS: ReadonlyArray<{ readonly name: string; readonly tokens: readonly string[]; readonly domains: readonly string[] }> = [
+  { name: 'Claude Code', tokens: ['claude-code', 'claudecode', 'claude', 'anthropic'], domains: ['claude.ai', 'claude.com', 'anthropic.com'] },
+  { name: 'OpenAI Codex / ChatGPT', tokens: ['openai', 'chatgpt', 'codex-cli'], domains: ['openai.com', 'chatgpt.com'] },
+  { name: 'Homebrew', tokens: ['homebrew'], domains: ['brew.sh'] },
+  { name: 'Docker', tokens: ['docker'], domains: ['docker.com', 'docker.io'] },
+  { name: 'Rust (rustup)', tokens: ['rustup'], domains: ['rustup.rs', 'rust-lang.org'] },
+  { name: 'Ollama', tokens: ['ollama'], domains: ['ollama.com', 'ollama.ai'] },
+  { name: 'Node.js', tokens: ['nodejs'], domains: ['nodejs.org'] },
+  { name: 'pnpm', tokens: ['pnpm'], domains: ['pnpm.io'] },
+  { name: 'Deno', tokens: ['deno'], domains: ['deno.land', 'deno.com'] },
+  { name: 'Tailscale', tokens: ['tailscale'], domains: ['tailscale.com'] },
+  { name: 'Chocolatey', tokens: ['chocolatey'], domains: ['chocolatey.org'] },
 ];
 
 /**
