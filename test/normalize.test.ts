@@ -84,6 +84,20 @@ function referenceNormalize(input: string): { text: string; map: number[] } {
     lastWasSpace = false;
     i += width;
   }
+  // 0.1.32: combining marks left after NFKC are dropped when they follow a Latin letter (or a dropped mark).
+  const isMark = (c: number): boolean => (c >= 0x300 && c <= 0x36f) || (c >= 0x1ab0 && c <= 0x1aff) || (c >= 0x1dc0 && c <= 0x1dff) || (c >= 0x20d0 && c <= 0x20ff) || (c >= 0xfe20 && c <= 0xfe2f);
+  const isLatin = (c: number): boolean => (c >= 0x61 && c <= 0x7a) || (c >= 0x41 && c <= 0x5a) || (c >= 0xdf && c <= 0x24f && c !== 0xf7 && c !== 0xd7) || (c >= 0x1e00 && c <= 0x1eff);
+  let afterLatin = false;
+  for (let k = 0; k < out.length; k++) {
+    const c = (out[k] as string).charCodeAt(0);
+    if (afterLatin && isMark(c)) {
+      out.splice(k, 1);
+      map.splice(k, 1);
+      k--;
+      continue;
+    }
+    afterLatin = isLatin(c);
+  }
   if (out.length > 0 && out[out.length - 1] === ' ') {
     out.pop();
     map.pop();

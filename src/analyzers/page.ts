@@ -8,7 +8,7 @@ import { capInput, firstMatch, normalizeForMatch } from '../core/text.ts';
 import { LONG_TEXT, mayMatchAll, TextIndex } from '../core/prefilter.ts';
 import { parseUrlLoose } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
-import { COMMAND_LINE_HINT, EDUCATIONAL_PATTERNS, PAGE_RULES } from '../rules/page.ts';
+import { COMMAND_LINE_HINT, EDUCATIONAL_PATTERNS, PAGE_RULES, STRONG_EDUCATIONAL } from '../rules/page.ts';
 import { EDUCATIONAL_KEY, tableClauses } from '../rules/prefilter-table.ts';
 import type { PageContext, RiskLevel, Verdict } from '../types.ts';
 import { analyzeCommandInternal } from './command.ts';
@@ -82,10 +82,19 @@ function analyzePageInternal(input: unknown, ctx: PageContext): Verdict {
   }
 
   // Articles that describe ClickFix are capped at medium.
+  // 0.1.32: two everyday words ("protects visitors from malware and spam campaigns") in a lure page's footer capped a
+  // critical page at medium. Now at least one strong word (clickfix, filefix, threat actor, social engineering,
+  // infostealer) is needed; a short page also needs a second strong word or four words in all.
   let educational = 0;
+  let strong = 0;
   const index = new TextIndex(norm.text);
-  for (const [i, re] of EDUCATIONAL_PATTERNS.entries()) if (mayMatchAll(tableClauses(EDUCATIONAL_KEY, i, re, norm.text.length >= LONG_TEXT), index) && firstMatch(re, norm.text)) educational++;
-  if (educational >= 2) {
+  for (const [i, re] of EDUCATIONAL_PATTERNS.entries()) {
+    if (mayMatchAll(tableClauses(EDUCATIONAL_KEY, i, re, norm.text.length >= LONG_TEXT), index) && firstMatch(re, norm.text)) {
+      educational++;
+      if (STRONG_EDUCATIONAL.has(i)) strong++;
+    }
+  }
+  if (educational >= 2 && strong >= 1 && (norm.text.length >= 3000 || strong >= 2 || educational >= 4)) {
     b.add('page.educational');
     b.capLevel('medium');
   }

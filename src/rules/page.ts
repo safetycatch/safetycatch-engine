@@ -902,6 +902,9 @@ export const PAGE_RULES: readonly RuleDef[] = [
   },
 ];
 
+/** Indexes in {@link EDUCATIONAL_PATTERNS} of words that only articles about these attacks use. */
+export const STRONG_EDUCATIONAL: ReadonlySet<number> = new Set([0, 1, 2, 7, 8]);
+
 /** Words that suggest the page is describing these attacks (security news, research, training). */
 export const EDUCATIONAL_PATTERNS: readonly RegExp[] = [
   /\bclickfix\b/,

@@ -83,7 +83,7 @@ describe('large input is truncated, not slow', () => {
 });
 
 describe('regex backtracking bait stays fast', () => {
-  // 27 inputs of 3-100 KB (test/fixtures/bait.ts), including the end-anchored runs that took up
+  // 31 inputs of 3-100 KB (test/fixtures/bait.ts), including the end-anchored runs that took up
   // to 37 s per call before 0.1.2. The budget is generous; `pnpm run bench:perf` measures the cost.
   for (const [name, fn] of Object.entries(ANALYZERS)) {
     test(name, () => {

@@ -37,6 +37,11 @@ const SPEC: ReadonlyArray<readonly [string, string, number, string, string?]> = 
   ['Bing link with = padding', '=', 50_000, 'x', 'https://www.bing.com/ck/a?u=a1'],
   ['links ending in dots', `http://a.example/${'.'.repeat(2040)}x `, 45, ''],
   ['name with inner spaces', ' ', 3000, 'b.exe', 'a'],
+  // 0.1.32 (third audit): a variable decoded with base64 and run later, tar names, cmdkey, eval of a substitution.
+  ['x=$(base64 -d ', 'x=$(base64 -d ', 7142, ' eval'],
+  ['.pdf -tar -tar -', '.pdf -tar -tar -', 6250, ''],
+  ['cmdkey=/add:=/pass=', 'cmdkey=/add:=/pass=', 5300, ''],
+  ['eval $(', 'eval $(', 14000, ''],
 ];
 
 /** A named bait input. */

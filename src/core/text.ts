@@ -265,10 +265,31 @@ export function normalizeForMatch(input: string): Normalized {
     lastWasSpace = false;
     i += width;
   }
+  // 0.1.32: combining marks that NFKC could not join to their letter ("u̲n̲p̲a̲i̲d̲" with U+0332 under each letter) hid
+  // the words from phrase rules. They are dropped after a Latin letter (or after another dropped mark); precomposed
+  // letters such as "é" are untouched, and marks on other scripts (Devanagari, Arabic) are kept.
+  let w = 0;
+  let afterLatin = false;
+  for (let k = 0; k < n; k++) {
+    const c = out[k] as number;
+    if (afterLatin && isLatinMark(c)) continue;
+    afterLatin = isLatinLetter(c) || (afterLatin && isLatinMark(c));
+    out[w] = c;
+    map[w++] = map[k] as number;
+  }
+  n = w;
   if (n > 0 && out[n - 1] === 0x20) n--;
   let text = '';
   for (let k = 0; k < n; k += 8192) text += String.fromCharCode.apply(null, out.subarray(k, Math.min(n, k + 8192)) as unknown as number[]);
   return { text, map: map.subarray(0, n) };
+}
+
+function isLatinMark(c: number): boolean {
+  return (c >= 0x300 && c <= 0x36f) || (c >= 0x1ab0 && c <= 0x1aff) || (c >= 0x1dc0 && c <= 0x1dff) || (c >= 0x20d0 && c <= 0x20ff) || (c >= 0xfe20 && c <= 0xfe2f);
+}
+
+function isLatinLetter(c: number): boolean {
+  return (c >= 0x61 && c <= 0x7a) || (c >= 0x41 && c <= 0x5a) || (c >= 0xdf && c <= 0x24f && c !== 0xf7 && c !== 0xd7) || (c >= 0x1e00 && c <= 0x1eff);
 }
 
 /** Convert a span in normalized text back to a span in the original text. */

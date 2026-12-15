@@ -6,7 +6,7 @@ import { hostInfo } from '../core/domain.ts';
 import { decodeBase64Text, decodePowerShellEncoded } from '../core/encoding.ts';
 import { levelRank } from '../core/levels.ts';
 import { capInput, countInvisible, safeEvidence, stripInvisible, trimEndWhile } from '../core/text.ts';
-import { extractUrls } from '../core/urls.ts';
+import { extractUrls, type FoundUrl } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
 import { COMMAND_RULES, HIDDEN_KEYWORDS, INSTALLER_TOOLS, KNOWN_INSTALLERS } from '../rules/command.ts';
 import type { Verdict } from '../types.ts';
@@ -119,6 +119,83 @@ function lookalikeInstallerTool(rawHost: string): string | undefined {
   return undefined;
 }
 
+const DOWNLOADER_RE = /\b(?:curl|wget|fetch|iwr|irm|invoke-webrequest|invoke-restmethod|download(?:string|file|data)|start-bitstransfer)(?:\.exe)?\b/i;
+const URL_END_OK = /[\s|;&)`]/;
+
+/**
+ * 0.1.32: an address counts as a known installer only when it is written out in full as the argument of a download
+ * command: not glued to more text ("https://get.docker.com"".example.com/a" downloads from another host), not stored
+ * in a variable that is then extended ("$U".example.com), and without "." or ".." path steps, which curl removes
+ * (".../Homebrew/install/../../someone/else/install.sh").
+ */
+function isLiteralDownloadArg(view: string, f: FoundUrl): boolean {
+  const end = f.index + f.raw.length;
+  const after = view[end];
+  if (after !== undefined && !URL_END_OK.test(after)) {
+    if (after !== '"' && after !== "'") return false;
+    const next = view[end + 1];
+    if (next !== undefined && !URL_END_OK.test(next)) return false;
+  }
+  let path = f.raw.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, '');
+  path = path.replace(/[?#].*$/, '');
+  if (/(?:^|\/)\.{1,2}(?:\/|$)|%2e/i.test(path)) return false;
+  let i = f.index - 1;
+  if (view[i] === '"' || view[i] === "'") i--;
+  // Before the address: a space, or "(", "," or "=" as in DownloadString('https://...') and -Uri=https://...
+  if (i >= 0 && !/[\s(,=]/.test(view[i] ?? '')) return false;
+  const start = Math.max(0, f.index - 400);
+  const before = view.slice(start, f.index);
+  const cut = Math.max(before.lastIndexOf(';'), before.lastIndexOf('|'), before.lastIndexOf('&'), before.lastIndexOf('\n'));
+  return DOWNLOADER_RE.test(before.slice(cut + 1));
+}
+
+const DECODE_VAR_RE = /\b([a-z_]\w{0,30})=["']?\$\([^\n]{0,200}?\bbase64\s{1,5}(?:-d|-D|--decode)\b/gi;
+
+/**
+ * 0.1.32: "NAME=$(... base64 -d ...)" and later "eval $NAME" (or "eval \"$NAME", "eval ${NAME"). Done in code with
+ * bounded work: at most 20 assignments, each followed by a search of the next 8,000 characters.
+ */
+function decodedVariableEval(view: string): string | undefined {
+  if (!/\beval\b/i.test(view) || !/base64/i.test(view)) return undefined;
+  DECODE_VAR_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  let count = 0;
+  while ((m = DECODE_VAR_RE.exec(view)) !== null && count++ < 20) {
+    const name = m[1] ?? '';
+    const tail = view.slice(DECODE_VAR_RE.lastIndex, DECODE_VAR_RE.lastIndex + 8000);
+    if (new RegExp(`\\beval\\s{1,5}["']?\\$\\{?${name}\\b`, 'i').test(tail)) return m[0];
+  }
+  DECODE_VAR_RE.lastIndex = 0;
+  return undefined;
+}
+
+/**
+ * 0.1.32: "curl -O <url>" and "wget <url>" save the file under the last part of the address; running that name in
+ * the next step is the "curl | bash" trick split in two. Works on commands split at ";", "&&", "||" and line breaks.
+ */
+function remoteNameRun(view: string): string | undefined {
+  if (!/\b(?:curl|wget)\b/i.test(view)) return undefined;
+  const parts = view.split(/;|&&|\|\||\n/, 200);
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i] ?? '';
+    const isWget = /^\s*(?:sudo\s+)?wget\b/i.test(p) && !/\s(?:-O|--output-document)(?:\s|=)/.test(p);
+    const isCurlO = /^\s*(?:sudo\s+)?curl(?:\.exe)?\b/i.test(p) && /\s(?:-[a-zA-Z]*O[a-zA-Z]*|--remote-name)(?=\s|$)/.test(p);
+    if (!isWget && !isCurlO) continue;
+    const url = /https?:\/\/[^\s"'<>|;&]{1,500}/i.exec(p)?.[0];
+    if (!url) continue;
+    const file = url.replace(/[?#].*$/, '').split('/').pop() ?? '';
+    if (!/^[\w.-]{1,100}$/.test(file) || !/[a-z]/i.test(file)) continue;
+    const esc = file.replace(/[.\\+*?^${}()|[\]-]/g, '\\$&');
+    const runRe = new RegExp(`^\\s*(?:chmod\\s{1,5}(?:\\+x|[0-7]{3,4})\\s{1,5}\\S+\\s*$|(?:sudo\\s{1,5})?(?:(?:(?:\\/(?:usr\\/)?bin\\/)?(?:ba|z|k|da)?sh|source|\\.|python[0-9.]{0,4}|node|perl|ruby)\\s{1,5})?["']?(?:\\.\\/)?${esc}["']?(?:\\s|$))`, 'i');
+    for (let k = i + 1; k <= i + 3 && k < parts.length; k++) {
+      const q = parts[k] ?? '';
+      if (!runRe.test(q)) break;
+      if (!/^\s*chmod\b/i.test(q)) return `${p.trim()} … ${q.trim()}`.slice(0, 200);
+    }
+  }
+  return undefined;
+}
+
 /** Tags whose presence means an "official installer" explanation is not enough. */
 const DANGER_TAGS = ['lure', 'concealment', 'stealth', 'encoded', 'obfuscation', 'lolbin', 'defense-evasion', 'remote-access', 'destructive', 'credential-theft', 'in-memory'];
 /** Tags explained away by an official installer URL. */
@@ -179,7 +256,9 @@ function unlistedInstallerHost(view: string, urls: readonly string[]): string | 
 /** Undo common command obfuscation so that hidden words can be matched. */
 export function deobfuscateCommand(text: string): { text: string; tricks: string[] } {
   const tricks: string[] = [];
-  let t = stripInvisible(text);
+  // 0.1.32: a line continuation (backslash, PowerShell backtick or cmd caret before the line break) is one command to
+  // the shell. Joined with a space so the words stay apart; not counted as a trick, because people write it too.
+  let t = stripInvisible(text).replace(/[\\`^]\r?\n[ \t]*/g, ' ');
   if (t.length !== text.length) tricks.push('invisible characters');
   const nfkc = t.normalize('NFKC');
   if (nfkc !== t) tricks.push('look-alike characters');
@@ -360,6 +439,10 @@ export function analyzeCommandInternal(input: unknown, depth: number): Verdict {
     }
   }
   const view = deob.text;
+  const varEval = decodedVariableEval(view);
+  if (varEval !== undefined) b.add('cmd.unix.decode-unpack-exec', { evidence: varEval });
+  const remoteRun = remoteNameRun(view);
+  if (remoteRun !== undefined && !b.has('cmd.unix.download-then-run')) b.add('cmd.unix.download-then-run', { evidence: remoteRun });
 
   // 2. Encoded payloads: decode and analyse what is inside.
   const decoded: string[] = [];
@@ -436,8 +519,10 @@ export function analyzeCommandInternal(input: unknown, depth: number): Verdict {
   UNC_HOST_RE.lastIndex = 0;
 
   // 4. URLs: official installers, paste sites, and risky destinations.
-  const urls = extractUrls(view, 10).map((u) => u.url);
-  const installers = urls.map(knownInstallerFor);
+  const found = extractUrls(view, 10);
+  const urls = found.map((u) => u.url);
+  const literal = found.map((f) => isLiteralDownloadArg(view, f));
+  const installers = found.map((f, i) => (literal[i] ? knownInstallerFor(f.url) : undefined));
   const allKnown = urls.length > 0 && installers.every((n) => n !== undefined);
   b.meta['urls'] = urls.map((u) => safeEvidence(u, 200));
   let urlChecks = 0;
@@ -478,7 +563,7 @@ export function analyzeCommandInternal(input: unknown, depth: number): Verdict {
   } else if (depth === 0 && !DANGER_TAGS.some((t) => b.hasTag(t)) && b.findings.some((f) => !f.ruleId.startsWith('url.')) && b.findings.every((f) => INSTALLER_RULE_IDS.has(f.ruleId))) {
     // 0.1.14: an installer that is not on the list. Without this, every honest
     // `curl … | sh` from a project the list does not know was rated like an attack.
-    const host = unlistedInstallerHost(view, urls);
+    const host = literal.every(Boolean) ? unlistedInstallerHost(view, urls) : undefined;
     if (host !== undefined) {
       b.remove(() => true);
       b.clearTag('download');

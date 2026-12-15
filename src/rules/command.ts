@@ -246,7 +246,7 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     title: 'Saves a password for another computer',
     detail: 'cmdkey stores a user name and password for a remote computer. Pasted commands use it so that the next step can load a file from that computer without asking you.',
     tags: ['credential-store'],
-    patterns: [/\bcmdkey(?:\.exe)?\b[^\n]{0,40}?\/add:\s?["']?(?![^\s"']{0,80}\.(?:local|lan|corp|internal|intranet|home)\b)(?!(?:10|127|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.)[^\s"']{3,80}["']?[^\n]{0,120}?\/pass(?:word)?:\s?\S/i],
+    patterns: [/\bcmdkey(?:\.exe)?\b[^\n&|;]{0,40}?\/add:\s?["']?(?![^\s"'\/]{0,80}\.(?:local|lan|corp|internal|intranet|home)\b)(?!(?:10|127|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.)[^\s"'\/]{3,80}["']?[^\n&|;]{0,120}?\/pass(?:word)?:\s?\S/i],
   },
   {
     id: 'cmd.ps.char-codes',
@@ -446,7 +446,7 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     // The archive itself (the name after -f) must be the "document"; "tar -xf backup.tar notes.txt" only names a member.
     patterns: [
       /\btar(?:\.exe)?\s+(?:-{1,2}[a-z]+\s+){0,3}-{0,2}[a-z]*x[a-z]*f\s*["']?[^\s"'|&;]*\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|txt|mp[34])["']?(?=[\s|&;)]|$)/i,
-      /\btar(?:\.exe)?\s+(?=(?:[^\n|&;]*\s)?(?:-[a-z]*x|--extract\b))(?:-{1,2}[a-z]+\s+){0,4}(?:-f|--file[= ])\s*["']?[^\s"'|&;]*\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|txt|mp[34])["']?(?=[\s|&;)]|$)/i,
+      /\btar(?:\.exe)?\s+(?=(?:[^\n|&;]{0,120}\s)?(?:-[a-z]*x|--extract\b))(?:-{1,2}[a-z]+\s+){0,4}(?:-f|--file[= ])\s*["']?[^\s"'|&;]*\.(?:pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|txt|mp[34])["']?(?=[\s|&;)]|$)/i,
     ],
   },
   {
@@ -734,6 +734,11 @@ export const COMMAND_RULES: readonly RuleDef[] = [
       /\b(?:curl|wget)\b[^\n|]{0,400}\|\s*(?:sudo\s{1,5}(?:-[a-z-]{1,20}\s{1,5}){0,3})?(?:python[0-9.]{0,4}|perl|ruby|php|node|osascript)\b/i,
       // 0.1.29: one to three unpack or decode steps between the download and the shell ("| gunzip | bash",
       // "| base64 -d | sh", "| tr ... | zsh"), as 2026 macOS ClickFix pages write it (Microsoft, May 2026; Netskope, June 2026).
+      // 0.1.32: a quoted shell ("| \"bash\""), a shell given by any absolute path ("| /opt/homebrew/bin/zsh"), "$SHELL",
+      // "|&" and "source /dev/stdin" run the download the same way (third audit, 2026-12-15).
+      /\b(?:curl|wget|fetch)\b[^\n|]{0,400}\|&?\s*(?:sudo\s{1,5}(?:-[a-z-]{1,20}\s{1,5}){0,3})?(?:(?:env|exec|command|nohup)\s{1,5})?(?:["'](?:(?:\/[\w.-]{1,40}){0,4}\/)?(?:ba|z|k|da|tc|c|fi)?sh["']|(?:\/[\w.-]{1,40}){1,4}\/(?:ba|z|k|da|tc|c|fi)?sh|\$\{?SHELL\}?)(?![\w.-])/i,
+      /\b(?:curl|wget|fetch)\b[^\n|]{0,400}\|&\s*(?:sudo\s{1,5}(?:-[a-z-]{1,20}\s{1,5}){0,3})?(?:ba|z|k|da)?sh\b/i,
+      /\b(?:curl|wget|fetch)\b[^\n|]{0,400}\|&?\s*(?:source|\.)\s{1,5}\/dev\/stdin\b/i,
       /\b(?:curl|wget|fetch)\b[^\n|]{0,400}(?:\|\s*(?:gunzip|zcat|gzip\s{1,5}-\w{0,3}d\w{0,3}|bunzip2|bzcat|xz\s{1,5}-\w{0,3}d\w{0,3}|unxz|base64\s{1,5}(?:-d|-D|--decode)|xxd\s{1,5}-r(?:\s{1,5}-p)?|rev|tr\s{1,5}[^\n|]{1,60}|sed\s{1,5}[^\n|]{1,80}|openssl\s{1,5}[^\n|]{1,120}|tail\s{1,5}[^\n|]{1,30}|head\s{1,5}[^\n|]{1,30})\s*){1,3}\|\s*(?:sudo\s{1,5}(?:-[a-z-]{1,20}\s{1,5}){0,3})?(?:\/(?:usr\/)?bin\/)?(?:ba|z|k|da)?sh\b/i,
     ],
     advice: ['advice.cmd.dont-run'],
@@ -751,6 +756,8 @@ export const COMMAND_RULES: readonly RuleDef[] = [
       /\beval\s{1,5}["']?\$\(\s*(?:curl|wget)\b/i,
       /(?:\bsource|(?:^|[;&|]\s*)\.|\b(?:ba|z)?sh)\s{1,5}<\(\s*(?:curl|wget)\b/im,
       /\b(?:python[0-9.]{0,4}|perl|ruby)\s{1,5}-c\s{1,5}["']?\$\(\s*(?:curl|wget)\b/i,
+      // 0.1.32: Ruby, Perl, Node and PHP take inline code with -e / -r ("ruby -e \"$(curl ...)\"", the old Homebrew form).
+      /\b(?:perl\s{1,5}-[eE]|ruby\s{1,5}-e|(?:node|nodejs|bun)\s{1,5}(?:-e|--eval|-p|--print)|php\s{1,5}-r)\s{1,5}["']?(?:\$\(|`)\s*(?:curl|wget)\b/i,
       /\b(?:eval|(?:ba|z)?sh\s{1,5}-c)\s{1,5}["']?`\s*(?:curl|wget)\b/i,
       // 0.1.15: 'bash <<< "$(curl ...)"' and Python that runs what a web address sends back.
       /\b(?:ba|z|k|da)?sh\s{1,5}<<<\s{0,3}["']?\$\(\s*(?:curl|wget)\b/i,
@@ -768,6 +775,7 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     patterns: [
       /\bbase64\s{1,5}(?:-d|-D|--decode)\b[^\n|]{0,200}\|\s*(?:sudo\s{1,5})?(?:\/(?:usr\/)?bin\/)?(?:ba|z|k|da)?sh\b/i,
       /\bbase64\s{1,5}(?:-d|-D|--decode)\b[^\n|]{0,200}\|\s*(?:python[0-9.]{0,4}|perl|osascript)\b/i,
+      /\bbase64\s{1,5}(?:-d|-D|--decode)\b[^\n|]{0,200}\|&?\s*(?:sudo\s{1,5})?(?:["'](?:(?:\/[\w.-]{1,40}){0,4}\/)?(?:ba|z|k|da)?sh["']|(?:\/[\w.-]{1,40}){1,4}\/(?:ba|z|k|da)?sh|\$\{?SHELL\}?)(?![\w.-])/i,
     ],
   },
   {
@@ -1078,8 +1086,9 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     patterns: [
       /\bbase64\s{1,5}(?:-d|-D|--decode)\b[^\n|]{0,200}\|\s*(?:gunzip|gzip\s{1,5}-d\w*|zcat|xz\s{1,5}-d\w*|unxz|bunzip2|zstd\s{1,5}-d\w*)\b[^\n|]{0,40}\|\s*(?:sudo\s{1,5})?(?:\/(?:usr\/)?bin\/)?(?:ba|z|k|da)?sh\b/i,
       /(?:\beval\s{1,5}|\b(?:ba|z|k|da)?sh\s{1,5}-c\s{1,5})["']?\$\([^\n)]{0,6000}?\bbase64\s{1,5}(?:-d|-D|--decode)\b/i,
-      /\b([a-z_]\w{0,30})=["']?\$\([^\n]{0,200}?\bbase64\s{1,5}(?:-d|-D|--decode)\b[\s\S]{0,8000}?\beval\s{1,5}["']?\$\{?\1\b/i,
     ],
+    // 0.1.32: "NAME=$(... base64 -d ...)" followed later by "eval $NAME" is checked in code (analyzers/command.ts,
+    // decodedVariableEval), because the regular expression took 13-18 s on 100 KB of bait.
     advice: ['advice.cmd.dont-run'],
   },
   {
