@@ -42,7 +42,7 @@ export interface RuleDef {
   readonly patterns?: readonly (RegExp | LangPattern)[];
   /** Pattern rules: every one of these must also match somewhere in the input (context gate). */
   readonly requires?: readonly RegExp[];
-  /** Pattern rules: ignore a match when this matches the 40 characters before it (negation such as "do not share"). */
+  /** Pattern rules: ignore a match when this matches the 90 characters before it (negation such as "do not share"). */
   readonly notAfter?: RegExp;
   /**
    * Combo rules: fires when, for every group, at least one existing finding has

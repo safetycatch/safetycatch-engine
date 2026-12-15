@@ -456,7 +456,7 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     detail: 'rundll32 is a Windows tool that attackers abuse to run code from the web, a network share or a temporary folder.',
     tags: ['lolbin', 'execute'],
     patterns: [
-      /\brundll32(?:\.exe)?\b[^\n]{0,200}?(?:javascript:|vbscript:|https?:\/\/|\\\\[a-z0-9]|mshtml\b|,\s*#\d{1,4}\b|\\appdata\\|%appdata%|%temp%|\\temp\\|\\users\\public\\)/i,
+      /\brundll32(?:\.exe)?\b(?!\s{1,5}printui\.dll\s{0,3},\s{0,3}PrintUIEntry\b)[^\n]{0,200}?(?:javascript:|vbscript:|https?:\/\/|\\\\[a-z0-9]|mshtml\b|,\s*#\d{1,4}\b|\\appdata\\|%appdata%|%temp%|\\temp\\|\\users\\public\\)/i,
     ],
     refs: LOLBAS,
   },
@@ -480,7 +480,12 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     title: 'Uses the certificate tool to download or decode files',
     detail: 'certutil is meant for certificates, but attackers use it to download files or decode hidden programs.',
     tags: ['lolbin', 'download'],
-    patterns: [/\bcertutil(?:\.exe)?\b[^\n]{0,80}?[-/](?:urlcache|verifyctl|decode|decodehex)\b/i],
+    // 0.1.29: "-decode" of a certificate file is what the tool is for; it counts when the result is a program or
+    // lands in a temporary folder.
+    patterns: [
+      /\bcertutil(?:\.exe)?\b[^\n]{0,80}?[-/](?:urlcache|verifyctl)\b/i,
+      /\bcertutil(?:\.exe)?\b[^\n]{0,80}?[-/](?:decode|decodehex)\b[^\n&|;]{0,300}?(?:\.(?:exe|dll|scr|com|bat|cmd|ps1|vbs|vbe|js|jse|hta|msi|lnk|zip)\b|%temp%|%appdata%|\\temp\\|\\appdata\\|\\users\\public\\|\$env:temp)/i,
+    ],
     refs: LOLBAS,
   },
   {
@@ -502,7 +507,9 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     title: 'Installs a program straight from the internet',
     detail: 'msiexec is told to install a package from a web address or network share, skipping the usual download warning.',
     tags: ['lolbin', 'download', 'execute'],
-    patterns: [/\bmsiexec(?:\.exe)?\b[^\n]{0,160}?(?:https?:\/\/|\\\\[a-z0-9])/i],
+    // 0.1.29: a package on a single-name file server or a private address (\\fileserver\apps\tool.msi) is how
+    // offices install software; a web address or a host with a dot still counts.
+    patterns: [/\bmsiexec(?:\.exe)?\b[^\n]{0,160}?(?:https?:\/\/|\\\\(?!(?:10|127)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)[a-z0-9-]{1,63}\.[a-z0-9.-]{1,200}[\\@])/i],
     refs: LOLBAS,
   },
   {
@@ -592,9 +599,12 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     patterns: [
       /\\\\[a-z0-9.-]{1,253}@(?:ssl|\d{2,5})(?:@\d{2,5})?\\/i,
       /\\\\[a-z0-9.-]{1,253}\\davwwwroot\\/i,
-      /\\\\(?:\d{1,3}\.){3}\d{1,3}(?:@(?:ssl|\d{2,5}))?\\/i,
-      /\bnet\s{1,5}use\b[^\n]{0,80}?(?:\\\\|https?:\/\/)/i,
-      /\bpushd\s{1,5}["']?\\\\/i,
+      // 0.1.29: a share on the local network is everyday administration. An address counts when it carries a
+      // WebDAV marker or is not a private address; "net use" counts with a web address. A named host on the
+      // internet is still reported by cmd.unc-remote.
+      /\\\\(?:\d{1,3}\.){3}\d{1,3}@(?:ssl|\d{2,5})\\/i,
+      /\\\\(?!(?:10|127)\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)(?:\d{1,3}\.){3}\d{1,3}\\/i,
+      /\bnet\s{1,5}use\b[^\n]{0,80}?https?:\/\//i,
     ],
   },
   {
@@ -720,6 +730,9 @@ export const COMMAND_RULES: readonly RuleDef[] = [
       // as macOS ClickFix pages now write it.
       /\b(?:curl|wget|fetch)\b[^\n|]{0,400}\|\s*(?:tee\s{1,5}(?:-a\s{1,5})?[^\s|]{1,200}\s*\|\s*)?(?:sudo\s{1,5}(?:-[a-z-]{1,20}\s{1,5}){0,3})?(?:(?:\/(?:usr\/)?bin\/)?(?:nohup|env|exec|command|setsid|busybox|stdbuf(?:\s{1,5}-\S{1,8})?|timeout\s{1,5}\S{1,10}|nice(?:\s{1,5}-n\s{0,3}-?\d{1,3})?|xargs(?:\s{1,5}-\S{1,10}){0,3})\s{1,5}){0,3}(?:\/(?:usr\/)?bin\/)?(?:ba|z|k|da|tc|c|fi)?sh\b/i,
       /\b(?:curl|wget)\b[^\n|]{0,400}\|\s*(?:sudo\s{1,5}(?:-[a-z-]{1,20}\s{1,5}){0,3})?(?:python[0-9.]{0,4}|perl|ruby|php|node|osascript)\b/i,
+      // 0.1.29: one to three unpack or decode steps between the download and the shell ("| gunzip | bash",
+      // "| base64 -d | sh", "| tr ... | zsh"), as 2026 macOS ClickFix pages write it (Microsoft, May 2026; Netskope, June 2026).
+      /\b(?:curl|wget|fetch)\b[^\n|]{0,400}(?:\|\s*(?:gunzip|zcat|gzip\s{1,5}-\w{0,3}d\w{0,3}|bunzip2|bzcat|xz\s{1,5}-\w{0,3}d\w{0,3}|unxz|base64\s{1,5}(?:-d|-D|--decode)|xxd\s{1,5}-r(?:\s{1,5}-p)?|rev|tr\s{1,5}[^\n|]{1,60}|sed\s{1,5}[^\n|]{1,80}|openssl\s{1,5}[^\n|]{1,120}|tail\s{1,5}[^\n|]{1,30}|head\s{1,5}[^\n|]{1,30})\s*){1,3}\|\s*(?:sudo\s{1,5}(?:-[a-z-]{1,20}\s{1,5}){0,3})?(?:\/(?:usr\/)?bin\/)?(?:ba|z|k|da)?sh\b/i,
     ],
     advice: ['advice.cmd.dont-run'],
   },
@@ -955,7 +968,8 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     detail: 'The command puts the output of another command into a domain name and looks it up. Whoever runs that domain receives the data; this is how secrets are smuggled out past firewalls.',
     tags: ['upload', 'concealment'],
     patterns: [
-      /\b(?:nslookup|dig|host|drill|ping|resolve-dnsname)\b[^\n;&|]{0,40}?(?:\$\([^)\n]{1,200}\)|`[^`\n]{1,200}`)\.[a-z0-9-]{1,63}\.[a-z]{2,24}\b/i,
+      // 0.1.29: "ping $(hostname).corp.example.com" (a machine pinging its own full name) is left alone.
+      /\b(?:nslookup|dig|host|drill|resolve-dnsname|ping(?!\s{1,5}(?:-\w{1,3}\s{1,5}\S{0,6}\s{0,5}){0,3}(?:\$\((?:hostname|uname -n)\)|`(?:hostname|uname -n)`)))\b[^\n;&|]{0,40}?(?:\$\([^)\n]{1,200}\)|`[^`\n]{1,200}`)\.[a-z0-9-]{1,63}\.[a-z]{2,24}\b/i,
     ],
     refs: ['https://embracethered.com/blog/posts/2025/claude-code-exfiltration-via-dns-requests'],
   },
@@ -1357,7 +1371,11 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     detail: 'The text ends with a comment that looks like a document path. FileFix attacks ask you to paste this into File Explorer, which actually runs the command at the front.',
     tags: ['lure', 'concealment'],
     patterns: [
-      /#\s{0,200}?(?:[a-z]:\\|\\\\|%userprofile%|~\/)[^\n#]{0,200}?\.(?:docx?|pdf|xlsx?|pptx?|txt|csv|rtf|odt|jpe?g|png)\b/i,
+      // 0.1.29: FileFix pads the command so that only the path shows in the address bar. Without at least ten
+      // blanks around the "#", a path in a comment is an ordinary note ("... | Export-Csv out.csv # C:\Reports\out.csv").
+      /(?:\s{10,}#\s{0,200}?|#\s{10,200}?)(?:[a-z]:\\|\\\\|%userprofile%|~\/)[^\n#]{0,200}?\.(?:docx?|pdf|xlsx?|pptx?|txt|csv|rtf|odt|jpe?g|png)\b/i,
+      // ...or, without padding, behind a program that runs or fetches things.
+      /\b(?:powershell|pwsh|mshta|curl|wget|rundll32|msiexec|certutil|bitsadmin|conhost|wscript|cscript|cmd(?:\.exe)?\s{1,5}\/[ck])\b[^\n#]{0,2000}#\s{0,9}(?:[a-z]:\\|\\\\|%userprofile%|~\/)[^\n#]{0,200}?\.(?:docx?|pdf|xlsx?|pptx?|txt|csv|rtf|odt|jpe?g|png)\b/i,
     ],
     refs: ['https://mrd0x.com/filefix-clickfix-alternative/'],
   },

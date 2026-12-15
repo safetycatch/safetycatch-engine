@@ -17,6 +17,15 @@ const PAY_ID = '\\b(?:ini|ni)\\b[^!?\\n]{0,12}\\brek(?:ening)?(?:nya)?\\b[^!?\\n
 
 const SMISHING_REFS =['https://unit42.paloaltonetworks.com/global-smishing-campaign/'];
 
+/**
+ * 0.1.29: words that turn a sentence into safety advice ("we will never ask you to buy gift cards",
+ * "fraudsters may ask you to install AnyDesk", "if someone asks you to..."). Looked for in the same
+ * sentence, before the match. An instruction in the next sentence ("Do not tell anyone. Buy three gift
+ * cards") is not covered by it.
+ */
+const ADVICE_GUARD =
+  /(?:\bdo not|\bdon'?t|\bnever|\bnobody|\bno one|\bnot to|\bwill not|\bwon'?t|\b(?:fraudsters|scammers|criminals|impostors|con artists)\b[^.!?]{0,25}\b(?:may|might|will|often|can|could|try to)|\bif (?:someone|anyone|somebody|a caller|a stranger)\b|\bbeware of|\bnunca|\bjam[aá]s|\bjamais|\bne\b[^.!?]{0,20}\bpas|\bn[aã]o\b|\bjangan|\bniemals|\bmai\b)[^.!?]{0,80}$/i;
+
 export const MESSAGE_RULES: readonly RuleDef[] = [
   m({
     id: 'msg.urgency',
@@ -195,7 +204,10 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\btoll (?:violation|balance|invoice|charges? due|payment (?:due|required)|services?)\\b'),
       // 0.1.12: FASTag left out. Indian drivers get an honest FASTag SMS at every toll plaza; the FASTag scams in
       // IMC25 dev (8) are all caught by other rules.
-      L('en', '\\b(?:e-?zpass|fastrak|sunpass|txtag|i-?pass|peach pass|good to go|the ?toll ?roads|pikepass|ntta|dart charge)\\b'),
+      // 0.1.29: a toll brand counts only next to a debt word. The name alone fired on "add money to the SunPass" and
+      // on "good to go for tomorrow"; "good to go", "i-pass" and "the toll roads" are everyday words and are left out.
+      L('en', '\\b(?:e-?zpass|fastrak|sunpass|txtag|peach pass|pikepass|ntta|dart charge)\\b(?:[^.!?]|\\.\\d){0,60}\\b(?:unpaid|outstanding|overdue|past due|balance due|amount due|you owe|final (?:notice|reminder)|late fees?|penalt(?:y|ies)|violation|invoice|suspend\\w*)\\b'),
+      L('en', '\\b(?:unpaid|outstanding|overdue|past due|you owe|final (?:notice|reminder)|late fees?|violation)\\b(?:[^.!?]|\\.\\d){0,60}\\b(?:e-?zpass|fastrak|sunpass|txtag|peach pass|pikepass|ntta|dart charge)\\b'),
       // 0.1.8: French fine and unpaid-bill texts (ANTAI, Crit'Air).
       L('fr', '\\b(?:retard de paiement|paiement en retard|dossier d[\'’]infraction|amende (?:impay[ée]e|major[ée]e|non r[ée]gl[ée]e)|vignette (?:r[ée]glementaire|crit[\'’ ]?air))\\b'),
       // 0.1.13 (IMC25 French dev): fake ANTAI fines, "vous avez une contravention à payer ... veuillez la régler via".
@@ -550,6 +562,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     id: 'msg.gift-card',
     severity: 'high',
     weight: 60,
+    // 0.1.29: safety advice is not the scam ("we never ask customers to...", "fraudsters may ask you to...").
+    notAfter: ADVICE_GUARD,
     title: 'Asks for payment in gift cards',
     detail: 'The message asks you to buy gift cards or send their codes. No real company, government or employer takes payment in gift cards.',
     tags: ['gift-card'],
@@ -566,6 +580,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     id: 'msg.crypto-payment',
     severity: 'medium',
     weight: 35,
+    // 0.1.29: safety advice is not the scam ("we never ask customers to...", "fraudsters may ask you to...").
+    notAfter: ADVICE_GUARD,
     title: 'Asks for cryptocurrency',
     detail: 'The message asks you to send or deposit cryptocurrency. Crypto payments cannot be reversed, which is why scammers want them.',
     tags: ['crypto-payment'],
@@ -594,6 +610,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     id: 'msg.wire-transfer',
     severity: 'medium',
     weight: 30,
+    // 0.1.29: safety advice is not the scam ("we never ask customers to...", "fraudsters may ask you to...").
+    notAfter: ADVICE_GUARD,
     title: 'Asks for a money transfer',
     detail: 'The message asks for a wire, Zelle, Cash App or similar transfer, which is very hard to get back once sent.',
     tags: ['wire'],
@@ -888,6 +906,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     id: 'msg.remote-access',
     severity: 'high',
     weight: 60,
+    // 0.1.29: safety advice is not the scam ("we never ask customers to...", "fraudsters may ask you to...").
+    notAfter: ADVICE_GUARD,
     title: 'Asks you to install a remote-control app',
     detail: 'The message asks you to install AnyDesk, TeamViewer or a similar app. That lets the sender control your phone or computer and your banking apps.',
     tags: ['remote-access'],
@@ -1101,7 +1121,7 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     title: 'Tells you to move your money to a "safe account"',
     detail: 'The message tells you to move your money to a "safe", "secure" or "holding" account. No bank, police force or government office ever asks for this; the account belongs to the scammer.',
     tags: ['safe-account'],
-    notAfter: /(?:\bnever|\bwill not|\bwon'?t|\bdo not|\bdon'?t|\bnunca|\bjamais|\bjangan|\bkabhi nahi)[^.!?]{0,60}$/i,
+    notAfter: /(?:\bnever|\bwill not|\bwon'?t|\bdo not|\bdon'?t|\b(?:fraudsters|scammers|criminals|impostors)\b[^.!?]{0,25}\b(?:may|might|will|often|can|could|try to)|\bnunca|\bjamais|\bjangan|\bkabhi nahi)[^.!?]{0,80}$/i,
     patterns: [
       L('en', '\\b(?:move|transfer|send|put|shift)\\b[^.!?]{0,40}\\b(?:money|funds|savings|balance|deposits?)\\b[^.!?]{0,30}\\b(?:to|into) (?:a|an|our|the|your new|this) (?:safe|secure|protected|holding|temporary|government|rbi|verification|supervision) account\\b'),
       L('en', '\\bsafe account\\b'),
@@ -1143,6 +1163,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     id: 'msg.bank-coaching',
     severity: 'high',
     weight: 65,
+    // 0.1.29: safety advice is not the scam ("we never ask customers to...", "fraudsters may ask you to...").
+    notAfter: ADVICE_GUARD,
     title: 'Tells you what to say to your bank',
     detail: 'The message tells you what to answer if your bank asks about a payment, or tells you not to trust the bank. Bank staff ask those questions to stop fraud; only a scammer wants you to lie to them.',
     tags: ['secrecy', 'bank-coaching'],

@@ -231,7 +231,9 @@ export class VerdictBuilder {
     let guard = 0;
     let found: { index: number; text: string } | undefined;
     while ((m = g.exec(text)) !== null && guard++ < 50) {
-      const before = text.slice(Math.max(0, m.index - 40), m.index);
+      // 0.1.29: 90 characters (was 40), so "we will never ask customers to buy gift cards or to move money to..."
+      // reaches the "never". Every guard stops at the sentence start by itself.
+      const before = text.slice(Math.max(0, m.index - 90), m.index);
       if (!notAfter.test(before)) {
         found = { index: m.index, text: m[0] };
         break;

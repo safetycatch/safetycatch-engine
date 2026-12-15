@@ -275,6 +275,19 @@ export function brandsClaimedInText(text: string, strict = false): Brand[] {
 }
 
 /** True when the host is an official domain of any known brand. */
+/**
+ * 0.1.29: name endings that only public bodies can register (the registry checks the applicant). A link to one
+ * of them is not "a link to an unrecognised site", whatever the message says. Look-alikes such as
+ * `irs.gov-refunds.top` do not end in one of these and are judged as before.
+ */
+const GOVERNMENT_SUFFIXES: readonly string[] = ['gov', 'mil', 'gov.uk', 'nhs.uk', 'police.uk', 'gouv.fr', 'gov.au', 'gc.ca', 'govt.nz', 'gov.in', 'nic.in', 'gov.pk', 'gov.br', 'gob.es', 'gob.mx', 'gov.sg', 'gov.ie', 'gov.za', 'go.id', 'go.jp', 'go.kr', 'gov.it', 'admin.ch', 'europa.eu', 'gov.hk', 'gov.ae', 'gov.sa', 'gov.my', 'gov.ph', 'gov.bd', 'gov.tr', 'gov.pl', 'gov.pt', 'gov.co', 'gob.ar', 'gob.cl', 'gob.pe'];
+
+/** True for a host under a government-only ending (`www.irs.gov`, `amendes.gouv.fr`). */
+export function isGovernmentHost(info: HostInfo): boolean {
+  if (info.isIp || info.hadPunycode) return false;
+  return GOVERNMENT_SUFFIXES.some((s) => info.host.endsWith(`.${s}`));
+}
+
 export function isKnownBrandHost(info: HostInfo): boolean {
   return officialBrandOf(info) !== undefined;
 }

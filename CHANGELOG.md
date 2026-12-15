@@ -4,6 +4,28 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.29] - 2026-12-15
+
+False alarms first. From the second audit (research notes "SafetyCatch code audit round 2"): honest messages and everyday administration that were rated medium to critical, then two additions.
+
+### Fixed (false alarms)
+
+- **Toll brand names alone.** `msg.toll` fired on any text that named a toll brand, including "add money to the SunPass" and "Good to go for tomorrow". A brand now counts only next to a debt word (unpaid, outstanding, you owe, final notice...), in either order; "good to go", "i-pass" and "the toll roads" are no longer brand words.
+- **Safety advice.** "We never ask customers to buy gift cards or to move money to a safe account" was rated critical and "fraudsters may ask you to install AnyDesk" high. `msg.gift-card`, `msg.remote-access`, `msg.crypto-payment`, `msg.wire-transfer` and `msg.bank-coaching` now skip a match that follows advice wording in the same sentence, and every such guard looks back 90 characters instead of 40. An instruction in the next sentence ("Do not tell anyone. Buy three gift cards") is still caught.
+- **Government sites.** A link to a host under a government-only ending (`.gov`, `gov.uk`, `gouv.fr` and 34 more) is no longer "a link to an unrecognised site", so a real notice with a real link does not complete the story-plus-link combinations. Look-alikes such as `irs.gov-refund-claims.top` are judged as before.
+- **Shares on the local network.** `net use Z: \\fileserver\share`, `pushd \\nas\media` and `robocopy \\192.168.1.20\...` were high (and the clipboard guard would have rewritten them). `cmd.unc-webdav` now needs a WebDAV marker, a non-private address, or "net use" with a web address; named hosts on the internet are still reported by `cmd.unc-remote`. `msiexec` from a single-name file server or a private address is quiet.
+- **Other everyday commands:** `certutil -decode` of a certificate file (it counts when the result is a program or lands in a temporary folder), a printer installed with `rundll32 printui.dll,PrintUIEntry`, `ping $(hostname).<domain>`, and a path in an unpadded comment after a command that runs nothing (`... | Export-Csv out.csv # C:\Reports\out.csv`). The FileFix shape (padding, or a path comment behind PowerShell, curl and similar) is unchanged.
+
+### Added
+
+- **Unpack or decode steps between a download and the shell.** `cmd.unix.pipe-to-shell` now also matches one to three steps such as gunzip, base64 -d, xxd -r, tr, rev, sed or openssl between the download and the shell, the 2026 macOS ClickFix shape (Microsoft, May 2026; Netskope, June 2026). The same download piped into `jq`, `tar` or `sort` is not matched.
+- **Microsoft's short device sign-in address.** `login.microsoft.com/device` and `login.microsoftonline.com/device` are device-code pages (both redirect to the device sign-in page; checked 2026-12-12).
+- `test/research-0.1.29.test.ts`: 11 tests with the honest texts above and the attack shapes that must keep firing.
+
+### Measured
+
+- Dev split, before and after: honest commands (NL2Bash + tldr) 65 → 63 false alarms; IMC25 smishing 4,485 → 4,484 flagged; Atomic Red Team 216 → 211 (the five are local-share and certificate-decode lines, the intended trade); every other set unchanged. Test and held-out results are in BENCHMARKS.md.
+
 ## [0.1.28] - 2026-12-11
 
 Second round from the audit of the engine against 2025-2026 reports (research notes "SafetyCatch code audit 2026"): scam messages in more languages, the family-emergency scam, and three command tricks. Link and page rules are unchanged.

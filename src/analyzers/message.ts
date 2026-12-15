@@ -1,7 +1,7 @@
 // Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 
-import { brandsClaimedInText, isKnownBrandHost, isOfficialFor } from '../core/brand-match.ts';
+import { brandsClaimedInText, isGovernmentHost, isKnownBrandHost, isOfficialFor } from '../core/brand-match.ts';
 import { isMixedScript, scriptsOf } from '../core/confusables.ts';
 import { hostInfo, hostMatches } from '../core/domain.ts';
 import { capInput, charClass, normalizeForMatch, safeEvidence, WORD_CLASS } from '../core/text.ts';
@@ -82,7 +82,8 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
     for (const link of links.slice(0, MAX_LINKS)) {
       let official = false;
       try {
-        official = isKnownBrandHost(hostInfo(new URL(link.url).hostname));
+        const linked = hostInfo(new URL(link.url).hostname);
+        official = isKnownBrandHost(linked) || isGovernmentHost(linked);
       } catch {
         official = false;
       }

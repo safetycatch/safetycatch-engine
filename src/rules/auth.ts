@@ -78,8 +78,9 @@ export const DEVICE_CODE_ENDPOINTS: readonly DeviceCodeEndpoint[] = [
   { provider: 'Microsoft', host: 'microsoft.com', paths: ['/devicelogin', '/link'] },
   { provider: 'Microsoft', host: 'www.microsoft.com', paths: ['/devicelogin', '/link'] },
   { provider: 'Microsoft', host: 'aka.ms', paths: ['/devicelogin'] },
-  { provider: 'Microsoft', host: 'login.microsoftonline.com', paths: ['/{tenant}/oauth2/deviceauth', '/{tenant}/oauth2/v2.0/deviceauth'] },
-  { provider: 'Microsoft', host: 'login.microsoft.com', paths: ['/{tenant}/oauth2/deviceauth', '/{tenant}/oauth2/v2.0/deviceauth'] },
+  // 0.1.29: "/device" on both hosts redirects to /common/oauth2/deviceauth (checked 2026-12-12); device-code kits hand out this short form.
+  { provider: 'Microsoft', host: 'login.microsoftonline.com', paths: ['/{tenant}/oauth2/deviceauth', '/{tenant}/oauth2/v2.0/deviceauth', '/device'] },
+  { provider: 'Microsoft', host: 'login.microsoft.com', paths: ['/{tenant}/oauth2/deviceauth', '/{tenant}/oauth2/v2.0/deviceauth', '/device'] },
   { provider: 'Microsoft', host: 'login.live.com', paths: ['/oauth20_remoteconnect.srf'] },
   { provider: 'GitHub', host: 'github.com', paths: ['/login/device'] },
   { provider: 'Google', host: 'google.com', paths: ['/device'] },
