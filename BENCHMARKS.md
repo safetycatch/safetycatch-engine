@@ -4,6 +4,26 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.29 (2026-12-15): false alarms on honest messages and everyday commands
+
+Rules frozen at commit `8356a33` (`src/` SHA-256 `cde287ef2657a659fcbdb2c622286b411217038e77cce677cabdc8ef18095900`), tuned on the dev split only; then the test and held-out splits were run once.
+
+| Set (test split unless noted) | 0.1.28 | 0.1.29 |
+|---|---|---|
+| IMC25 reported smishing, all languages (flagged / 12,307) | 4,346 (35.3%) | 4,342 (35.3%) |
+| Atomic Red Team commands (caught / 781) | 110 | 107 |
+| Honest commands (NL2Bash + tldr), false alarms (of 21,102) | 53 | 53 |
+| Every other message, link and command set | | unchanged |
+| Held-out ClickFix sets | | unchanged |
+| Dev split: honest commands, false alarms (of 21,539) | 65 | 63 |
+| Dev split: IMC25 flagged (of 12,261); Atomic Red Team caught (of 1,061) | 4,485; 216 | 4,484; 211 |
+
+What this shows: the release gives up a little. Four reported scam texts and three red-team commands on the test split are no longer flagged. The red-team lines are local-network share and certificate-decode commands, which are the same text an administrator types; the four texts named a toll brand or a payment method in a sentence that the new advice guard or the stricter toll pattern now skips.
+
+What this does not measure: the false alarms this release fixes are barely present in the public sets. No public honest set holds bank safety advice, texts that mention a toll tag in passing, real government notices with their links, or office administration commands for Windows shares and printers (NL2Bash and tldr are mostly Unix). The evidence for those is `test/research-0.1.29.test.ts`, written from the second audit's local run; the texts there were written for the test and were not collected from real senders. The decode-before-shell addition is also not in any set.
+
+Raw numbers: `bench/results/test-0.1.29.{json,txt}`, `holdout-0.1.29.{json,txt}`.
+
 ## 0.1.28 (2026-12-11): messages in more languages, accents, family emergency
 
 Rules frozen at commit `54f9250` (`src/` SHA-256 `8e3d35ea3c71006a03e1e564ce36c2aa8779c6f2a32df3a3f7a6e56313724c50`), tuned on the dev split only; then the test and held-out splits were run once.
