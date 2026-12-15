@@ -162,7 +162,8 @@ export const COMMAND_RULES: readonly RuleDef[] = [
       /&\s*\(\s*(?:gcm|get-command)\b/i,
       // 0.1.15: the same without the name: "$ExecutionContext.InvokeCommand.InvokeScript(...)", ".(gcm *ke-ex*)", "&(gal i?x)".
       /\$executioncontext\.invokecommand\.(?:invokescript|newscriptblock)\b/i,
-      /[&.]\s*\(\s*(?:gal|get-alias|gcm|get-command)\s{1,5}[^)\n]{0,30}[*?]/i,
+      // 0.1.33: also without a space, as a call: ".(gcm('i?x'))" (third audit).
+      /[&.]\s*\(\s*(?:gal|get-alias|gcm|get-command)\b[\s(]{1,5}['"]?[^)\n]{0,30}[*?]/i,
     ],
   },
   {
@@ -183,7 +184,11 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     title: 'Downloads from the internet (PowerShell)',
     detail: 'The command fetches something from the internet with Invoke-WebRequest or Invoke-RestMethod.',
     tags: ['download'],
-    patterns: [/\b(?:iwr|irm|invoke-webrequest|invoke-restmethod|start-bitstransfer)\b/i],
+    patterns: [
+      /\b(?:iwr|irm|invoke-webrequest|invoke-restmethod|start-bitstransfer)\b/i,
+      // 0.1.33: the download command found by a wildcard name (".(gcm('i*e-r*d'))('https://...')", Invoke-RestMethod).
+      /[&.]\s*\(\s*(?:gcm|get-command)\b[\s(]{1,5}['"]?(?=[^)'"\s]{0,30}[*?])i[\w*?]{0,12}-[\w*?]{0,4}[rw][\w*?]{0,12}['"]?\s*\)[^\n]{0,200}?https?:\/\//i,
+    ],
   },
   {
     id: 'cmd.ps.webclient',
