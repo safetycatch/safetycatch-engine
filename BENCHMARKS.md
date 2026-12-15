@@ -4,6 +4,24 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.32 (2026-12-15): third-audit fixes
+
+Rules frozen at commit `580d939` (`src/` SHA-256 `3453b5e89ab392752100ff63b6074c97fd34b6699d59c57c93ba741a3694d2c0`). Tuned on the dev split; then the test and held-out splits were run once.
+
+| Set | 0.1.31 | 0.1.32 |
+|---|---|---|
+| Honest commands (NL2Bash + tldr), false alarms, test split (of 21,102) | 53 | 54 |
+| Honest commands, false alarms, dev split (of 21,539) | 63 | 64 |
+| Every other count on the test, held-out and dev splits | | unchanged |
+
+The one new false alarm on each split is the same command in two forms: the 2009-era Homebrew installer `ruby -e "$(curl -fsSL https://raw.github.com/Homebrew/homebrew/go/install)"`, now rated as an unlisted installer (medium) like any other download-and-run from an address the engine does not know. That is the intended result of the new `ruby -e` rule.
+
+Protocol note: while tuning, a before/after comparison over all command samples was run, which also printed test-split items. The only rule change made after it (accepting `DownloadString('https://…')`, where the address follows "(") was driven by four dev-split installer samples (legit sets 1 and 2) that the first version of the address check had wrongly raised.
+
+What this does not measure: the bypasses this release closes (quoted addresses, quoted or path-named shells, line continuations, combining marks) do not occur in the public sets; they are covered by `test/research-0.1.32.test.ts`.
+
+Raw numbers: `bench/results/test-0.1.32.{json,txt}`, `holdout-0.1.32.{json,txt}`.
+
 ## 0.1.31 (2026-12-15): commands that hide where they download from
 
 Rules frozen at commit `61f8595` (`src/` SHA-256 `8228810677c440d07bf86dc69a262736f9c9fd1d06a495e49de0fb5c3db93aa1`), tuned on the dev split only; then the test and held-out splits were run once.
