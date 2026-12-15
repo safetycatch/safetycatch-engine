@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.31] - 2026-12-15
+
+Pasted commands that hide where they download from. Third part of the second audit (research notes "SafetyCatch code audit round 2").
+
+### Added
+
+- **`cmd.unix.hidden-url`** (high): a download whose address is not written out but put together when the command runs, from reversed, shifted or encoded text (`$(echo '…' | rev)`, `tr`, `base64 -d`, `xxd -r`, `openssl … -d`). The scrambled text must be a literal and must start an argument, so a header value such as `Authorization: Basic $(echo -n user:pass | base64)` and an address with a computed part such as `tool-$(uname -m).tar.gz` are not reported.
+- **`cmd.mac.applescript-url`** (medium): an `applescript://` link, which opens Script Editor on a Mac with a script filled in. Fake "fix" pages began to use it after macOS started to check commands pasted into Terminal (Jamf, Malwarebytes, 2026). The `script` parameter is percent-decoded once and checked like any other payload, so a download piped into a shell inside it is high or above. A broken percent sequence does not stop the check.
+- **`cmd.installer-lookalike`** (high): a download-and-run command whose address has the name of a tool as a whole part of the host name (`claude-code-macos.example.com`, `homebrew-install.example.org`) and is not on one of that project's own domains. Before, such a command was rated like any unknown installer (medium). The table (`INSTALLER_TOOLS`) holds eleven tools with distinctive names: Claude Code, OpenAI Codex / ChatGPT, Homebrew, Docker, rustup, Ollama, Node.js, pnpm, Deno, Tailscale and Chocolatey. A longer word (`dockerhub-mirror`, `claudette`), a host on a private suffix (`.corp`, `.internal`) and a download that is not run are not reported.
+- `cmd.fake-verification-text` also matches a comment at the very end of a command that names a CAPTCHA product (Turnstile, hCaptcha, reCAPTCHA, anti-bot, botcheck), or that has a checking word next to a number (`# human confirmation 8457`). With a command in front of it this gives `cmd.combo.lure`. A comment about a port, version, step or checksum, a comment on a line of its own before the command, and the reCAPTCHA API address are not matched.
+- `cmd.mac.osascript-shell` matches `do shell script` with a download without the word `osascript`, as it is written inside Script Editor.
+- `%comspec% /c` counts as starting a shell (it is cmd.exe under another name).
+
+### Not changed
+
+- The brand keyword list for links was not extended with `claude-code`: it would also change link and page verdicts in the other tools, and that needs its own test set.
+- The hidden address is not decoded. The rule reports the shape; it does not say where the download goes.
+
+### Checked
+
+- 2,499 tests (12 new in `test/research-0.1.31.test.ts`).
+- Benchmarks (see BENCHMARKS.md): flagged and false-alarm counts are the same as 0.1.30 on every dev, test and held-out set, including 21,102 honest commands and the two sets of real install commands.
+
 ## [0.1.30] - 2026-12-15
 
 Scam texts that need no link. Second part of the second audit (research notes "SafetyCatch code audit round 2"): the 2026 shapes ask for a reply, a phone call, a QR scan or a dial code, so the link rules never see them.

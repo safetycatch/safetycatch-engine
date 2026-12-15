@@ -4,6 +4,22 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.31 (2026-12-15): commands that hide where they download from
+
+Rules frozen at commit `61f8595` (`src/` SHA-256 `8228810677c440d07bf86dc69a262736f9c9fd1d06a495e49de0fb5c3db93aa1`), tuned on the dev split only; then the test and held-out splits were run once.
+
+| Set | 0.1.30 | 0.1.31 |
+|---|---|---|
+| Test split, all 16 sets: flagged and false-alarm counts | | unchanged |
+| Held-out sets (6) | | unchanged |
+| Dev split, all 20 sets | | unchanged |
+
+What this shows: the four new detections add no false alarm on 21,102 honest commands (NL2Bash and tldr) or on the hand-collected real install commands.
+
+What this does not measure: the release itself. The public command sets hold no `applescript://` link, no look-alike install address and no address rebuilt with `rev` or `tr`; these shapes come from 2026 vendor reports and are covered only by the project's own tests (`test/research-0.1.31.test.ts`), which use harmless commands written for the purpose.
+
+Raw numbers: `bench/results/test-0.1.31.{json,txt}`, `holdout-0.1.31.{json,txt}`.
+
 ## 0.1.30 (2026-12-15): scam texts that need no link
 
 Rules frozen at commit `3816153` (`src/` SHA-256 `ad0504f5f3241af1a2fb27ab0dbbdedd23224c15c9947ddd62f8b5319fbf7692`), tuned on the dev split only; then the test and held-out splits were run once.
