@@ -4,6 +4,32 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.30] - 2026-12-15
+
+Scam texts that need no link. Second part of the second audit (research notes "SafetyCatch code audit round 2"): the 2026 shapes ask for a reply, a phone call, a QR scan or a dial code, so the link rules never see them.
+
+### Added
+
+- **Fraud alert with a reply and a promised call** (`msg.combo.fraud-alert-reply`, medium). "Did you attempt $1,249 at ...? Reply YES or NO. A fraud specialist will call you." Real banks send the first half, so each half alone is silent and only the pair is shown. Source: FTC data spotlight on the top text scams.
+- **Fine or toll notice that says to scan a QR code** (`msg.combo.fine-qr`, high): a traffic fine, parking ticket, toll or licence threat together with "scan the QR code", in eight languages. Source: FTC alert of April 2026 on traffic-violation texts. A QR code on a menu, a parcel locker or a boarding gate is not reported.
+- **Dial codes that forward calls** (`msg.ussd-forward`, medium; `msg.combo.call-forward-lure`, high with a parcel, blocked-account, prize or urgency story). `*21*`, `**21*`, `*61*`, `*62*`, `*67*`, `*002*`, `*004*` or `*401*` followed by a phone number of 7 to 15 digits. The explanation says what the code does and how to undo it (`##002#`, "works on most networks").
+- **Broken-phone story plus a request for money** (`msg.combo.phone-excuse-money`, high): "my phone is broken / stolen / this is a temporary number / I am on a friend's phone" together with a request for money. The excuse alone is silent.
+- `msg.money-request` (low) also reads "send me $400", "lend me 300 euros" and a bare amount that ends the clause ("send me 400 today"). "Send me 20 photos" is not a request for money.
+- `msg.charge-notice` (silent) also reads "an auto-debit of $349.99" and "a recurring payment ... was set up", which makes the existing `msg.combo.charge-callback` reachable for those texts.
+- `msg.gov-fine` (low) also reads the other word order: "parking fine unpaid", "your speeding ticket is still outstanding".
+- Titles and explanations of the five new visible findings in all seven other languages (machine-written, flagged for native review like the rest).
+- `test/research-0.1.30.test.ts`: 17 tests.
+
+### Measured
+
+- Dev split, before and after: every one of the 20 sets is unchanged (no new false alarm, no new detection). The public sets hold almost none of these shapes: their scam texts were collected for their links.
+
+### Limits
+
+- The reply-and-call, phone-excuse and auto-debit patterns are English (the reply and call halves also Spanish). The QR phrase is in eight languages, the dial code needs no language.
+- No public set measures these rules. The evidence is the hand-written test file; the texts there were written for the test and were not collected from real senders.
+- `##002#` is the GSM code that clears call forwarding. A few networks use their own codes; the text says "most networks".
+
 ## [0.1.29] - 2026-12-15
 
 False alarms first. From the second audit (research notes "SafetyCatch code audit round 2"): honest messages and everyday administration that were rated medium to critical, then two additions.

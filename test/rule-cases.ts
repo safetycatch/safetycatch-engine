@@ -835,6 +835,42 @@ export const RULE_CASES: Record<string, RuleCase> = {
     pos: ['I crashed the car and I need bail, please dont tell Dad', 'Grandma I was arrested. Can you send money today?', 'Tuve un accidente, me puedes enviar dinero'],
     neg: ['I am at the hospital for my check-up, see you later', 'I was in an accident but I am fine, home soon', 'Can you send money for the school trip'],
   },
+  'msg.fraud-alert-reply': {
+    pos: ['did you attempt a purchase of $1,249.00 at an electronics shop? reply yes or no', 'please respond y or n', 'responda si o no'],
+    neg: ['reply stop to opt out', 'yes, i can come. no need to bring anything', 'reply with your order number'],
+  },
+  'msg.agent-will-call': {
+    pos: ['a fraud specialist will call you shortly', 'please expect a call from us', 'our security team will contact you within 10 minutes', 'we will call you shortly'],
+    neg: ['i will call you after work', 'the plumber will call before he arrives', 'call me when you can'],
+  },
+  'msg.combo.fraud-alert-reply': {
+    pos: ['FRAUD ALERT: Did you attempt $1,249.00 at an electronics shop? Reply YES or NO. A fraud specialist will call you shortly.'],
+    neg: ['Did you use card ending 4821 for $12.50 at a coffee shop? Reply YES or NO. Reply STOP to opt out.', 'Reply YES to confirm your appointment on Tuesday. The clinic will call you if the time changes.'],
+  },
+  'msg.qr-cta': {
+    pos: ['scan the qr code to pay', 'use the attached qr code', 'escanee el codigo qr', 'scannez le qr code'],
+    neg: ['the menu has a code on the back', 'our wi-fi password is on the card', 'qr codes were invented in 1994'],
+  },
+  'msg.combo.fine-qr': {
+    pos: ['Notice: you have an outstanding traffic violation. Scan the QR code to pay before the penalty increases.', 'Parking fine unpaid. Use the attached QR code to settle it today.'],
+    neg: ['Scan the QR code on the menu to order', 'Your parcel is in locker 14. Scan the QR code at the locker to open it.', 'I got a parking ticket today, so annoying'],
+  },
+  'msg.ussd-forward': {
+    pos: ['Dial *21*5550100123# to confirm', 'please dial **21*+445550100123#', 'type *401*5550100123 and press call'],
+    neg: ['Dial *123# for your balance', 'Use code *SAVE20* at checkout', 'Dial ##002# to cancel call forwarding', 'Top up with *141*1234567890123456#'],
+  },
+  'msg.combo.call-forward-lure': {
+    pos: ['Your parcel could not be delivered. To reschedule the delivery dial *21*5550100123# now.', 'Your SIM will be blocked today. Dial *401*5550100123 to keep your number active.'],
+    neg: ['Your parcel could not be delivered. Dial *123# to check your balance.', 'To set up voicemail, dial star 62 and follow the steps'],
+  },
+  'msg.phone-excuse': {
+    pos: ['my phone is broken', 'this is a temporary number', 'i am using a friends phone', 'my phone got stolen yesterday'],
+    neg: ['my phone bill is due', 'call my phone when you arrive', 'the phone shop is closed'],
+  },
+  'msg.combo.phone-excuse-money': {
+    pos: ['Hi, my phone is broken so this is a temporary number. Can you send me 400 today, I will pay you back', 'My phone got stolen. I need money for a new one, can you transfer the money to this account'],
+    neg: ['My phone died, can you pick me up at 5?', 'My phone is broken, I will call you from the landline tonight', 'Can you send money for the school trip'],
+  },
   'msg.combo.payment-pressure': { pos: ['Act now and buy Google Play gift cards to pay the fine'], neg:['I bought a gift card for mum'] },
   'msg.combo.job-investment': { pos: ['Part-time job, earn $300 per day. Contact us on WhatsApp'], neg: ['Part-time job available at our cafe'] },
 

@@ -4,6 +4,10 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.30 (2026-12-15): scam texts that need no link
+
+RESULTS_PLACEHOLDER
+
 ## 0.1.29 (2026-12-15): false alarms on honest messages and everyday commands
 
 Rules frozen at commit `8356a33` (`src/` SHA-256 `cde287ef2657a659fcbdb2c622286b411217038e77cce677cabdc8ef18095900`), tuned on the dev split only; then the test and held-out splits were run once.

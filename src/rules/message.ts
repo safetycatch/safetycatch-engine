@@ -237,6 +237,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:outstanding|unpaid|overdue) (?:traffic |parking |speeding )?(?:tickets?|citations?|violations?|fines?)\\b'),
       L('en', '\\b(?:dmv|bmv|mva|department of motor vehicles|motor vehicle (?:division|administration))\\b[^!?\\n]{0,60}\\b(?:final notice|enforcement|penalt\\w+|unpaid|outstanding|overdue)\\b'),
       L('en', '\\badministrative code \\d{1,3}[a-z]?-\\d'),
+      // 0.1.30: the other word order ("parking fine unpaid", "your traffic ticket is still outstanding").
+      L('en', '\\b(?:traffic|parking|speeding|red[- ]light|toll) (?:tickets?|citations?|violations?|fines?)\\b[^.!?\\n]{0,30}\\b(?:unpaid|outstanding|overdue|past due|not (?:been )?paid)\\b'),
       // 0.1.18 (research review): UK penalty charge notices and the same fine texts in other languages.
       L('en', '\\bpenalty charge notice\\b|\\bpcn\\b[^!?\\n]{0,40}\\b(?:unpaid|outstanding|overdue|pay)\\b|\\b(?:congestion charge|ulez|clean air zone)\\b[^!?\\n]{0,60}\\b(?:unpaid|outstanding|penalty|overdue)\\b'),
       L('es', '\\b(?:multa|sanci[oó]n|infracci[oó]n)(?: de tr[aá]fico)? (?:pendiente|impagada|no pagada|sin pagar|sin abonar)\\b|\\bdgt\\b[^!?\\n]{0,60}\\b(?:multa|sanci[oó]n)\\b'),
@@ -657,6 +659,87 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     ],
     advice: ['advice.msg.call-back'],
   }),
+  // 0.1.30 (second audit, FTC "top text scams" data spotlight): a fake fraud alert needs no link. "Did you attempt
+  // $1,234 at ...? Reply YES or NO", then "a fraud specialist will call you". Real banks send the first half, so
+  // both halves are silent and only the pair is shown, at medium.
+  m({
+    id: 'msg.fraud-alert-reply',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks you to reply YES or NO',
+    detail: 'The message asks you to answer YES or NO by text.',
+    tags: ['yes-no-reply'],
+    patterns: [
+      L('en', '\\b(?:reply|respond|text|answer)\\b[^.!?\\n]{0,25}\\b(?:yes|y)\\b[^.!?\\n]{0,15}(?:\\bor\\b|\\/)[^.!?\\n]{0,8}\\b(?:no|n)\\b'),
+      L('es', '\\b(?:responda|responde|conteste|contesta)\\b[^.!?\\n]{0,25}\\bs[ií]\\b[^.!?\\n]{0,10}\\bo\\b[^.!?\\n]{0,6}\\bno\\b'),
+    ],
+  }),
+  m({
+    id: 'msg.agent-will-call',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Says someone will phone you',
+    detail: 'The message says an agent, a specialist or a department will call you.',
+    tags: ['agent-call'],
+    patterns: [
+      L('en', '\\b(?:fraud|security|bank|card|account|verification) (?:specialist|agent|team|department|officer|representative|advisor|adviser)s?\\b[^.!?\\n]{0,40}\\bwill (?:call|contact|phone|ring|reach out to|be calling)\\b'),
+      L('en', '\\b(?:agent|representative|specialist|officer|advisor|adviser|member of our team) will (?:call|phone|ring|be calling) you\\b|\\b(?:expect|await|please answer|stay available for) (?:a|our|the) (?:phone )?call\\b|\\bwe will (?:call|phone|ring) you (?:shortly|soon|back|within|in the next)\\b'),
+      L('es', '\\b(?:un|una|nuestro|nuestra) (?:agente|especialista|asesor|asesora|ejecutivo|ejecutiva)\\b[^.!?\\n]{0,40}\\b(?:le|lo|la|te) (?:llamar[aá]|contactar[aá])\\b'),
+    ],
+  }),
+  // 0.1.30 (FTC alert of April 2026 on traffic-violation texts; Malwarebytes): the fine text now carries a QR code
+  // in place of a link. Silent; the warning is the combination with a fine, a toll or a licence threat.
+  m({
+    id: 'msg.qr-cta',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks you to scan a QR code',
+    detail: 'The message tells you to scan a QR code.',
+    tags: ['qr-cta'],
+    patterns: [
+      L('en', '\\b(?:scan|use)(?:ning)? (?:the |this |our |your )?(?:attached |following |enclosed )?qr(?:[- ]?code)?\\b|\\bqr[- ]?code\\b[^.!?\\n]{0,40}\\b(?:to pay|to settle|to resolve|to avoid|below|attached|above)\\b'),
+      L('es', '\\b(?:escanee|escanea|escanear)\\b[^.!?\\n]{0,20}\\b(?:c[oó]digo )?qr\\b'),
+      L('pt', '\\b(?:escaneie|escaneia|escanear|leia|aponte)\\b[^.!?\\n]{0,25}\\b(?:c[oó]digo )?qr(?: ?code)?\\b'),
+      L('fr', '\\b(?:scannez|scanne|scanner|flashez)\\b[^.!?\\n]{0,20}\\b(?:code )?qr(?: ?code)?\\b'),
+      L('de', '\\b(?:scannen sie|scanne|scannen)\\b[^.!?\\n]{0,20}\\bqr[- ]?code\\b'),
+      L('it', '\\b(?:scansiona|scansioni|scansionare|inquadra)\\b[^.!?\\n]{0,20}\\b(?:codice )?qr(?: ?code)?\\b'),
+      L('nl', '\\bscan\\b[^.!?\\n]{0,20}\\bqr[- ]?code\\b'),
+      L('id', '\\b(?:scan|pindai)\\b[^.!?\\n]{0,20}\\b(?:kode )?(?:qr|qris)\\b'),
+    ],
+  }),
+  // 0.1.30 (I4C alert on courier calls, India 2025-2026): "to reschedule your delivery dial *21*<number>#". The code
+  // forwards every incoming call, so the caller receives the bank's and the chat app's voice codes. A forwarding
+  // code followed by a full phone number is rare in honest texts; medium alone, high with a story.
+  m({
+    id: 'msg.ussd-forward',
+    severity: 'medium',
+    weight: 45,
+    title: 'Asks you to dial a code that forwards your calls',
+    detail: 'The message contains a dial code such as *21* or *401* followed by a phone number. Dialling it sends your incoming calls to that number, including the calls that read out bank and chat-app sign-in codes. No courier, bank or phone company asks for this. If you already dialled it, dial ##002# to switch call forwarding off (this works on most networks) and tell your bank.',
+    tags: ['ussd-forward'],
+    patterns: [{ re: /(?:^|[^\d*#])\*{1,2}(?:21|61|62|67|002|004|401)\*\+?\d{7,15}(?:\*\d{1,3})?#?(?![\d*])/, lang: '*' }],
+    advice: ['advice.msg.caution'],
+  }),
+  // 0.1.30 (local run in the second audit; police figures from Singapore and Hong Kong on chat-account takeovers):
+  // "my phone is broken, this is a temporary number, send me 400". The excuse also explains why you cannot call.
+  // Silent: honest people break phones. The warning is the combination with a request for money.
+  m({
+    id: 'msg.phone-excuse',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Says their phone is broken, lost or borrowed',
+    detail: 'The sender says their phone is broken, lost, stolen or borrowed.',
+    tags: ['phone-excuse'],
+    patterns: [
+      L('en', '\\bmy (?:phone|mobile|cell|cellphone|iphone) (?:is|got|was|has been|just) (?:broken|broke|smashed|stolen|damaged|dead|died|lost|being repaired|in for repair|in the repair shop)\\b'),
+      L('en', '\\b(?:temporary|temp|borrowed) (?:number|phone|mobile)\\b|\\b(?:a|my) (?:friend|colleague|coworker|classmate|roommate)\'?s? (?:phone|number|mobile)\\b|\\bsomeone else\'?s (?:phone|number)\\b'),
+      L('en', '\\b(?:phone|mobile) (?:screen )?(?:broke|is broken|is cracked|fell in(?:to)? (?:the )?(?:water|toilet|sink))\\b|\\bcan\'?t (?:call|talk|make calls|answer calls)\\b[^.!?\\n]{0,40}\\b(?:mic|microphone|speaker|screen|phone)\\b'),
+    ],
+  }),
   // 0.1.28 (IC3 PSA250515, FTC family-emergency alerts): "I crashed the car, I need bail, don't tell Dad". The story
   // and the bail request are silent on their own; together, or with any request for money, they are the
   // "grandparent scam", with or without a "new number".
@@ -720,6 +803,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:i|we) (?:urgently )?need (?:some )?(?:money|cash)\\b'),
       L('en', '\\b(?:pay|settle) (?:a|this|an urgent|my) (?:bill|invoice|payment)\\b[^.!?]{0,20}\\bfor me\\b'),
       L('en', '\\b(?:transfer|send) (?:me|the money|it) (?:now|today|asap|urgently)\\b'),
+      // 0.1.30: an amount with a currency ("send me $400", "lend me 300 euros"), or a bare amount that ends the clause.
+      L('en', '\\b(?:send|lend|transfer|wire|zelle|venmo|cashapp|paypal) me (?:[$€£₹] ?\\d{2,6}\\b|\\d{2,6} ?(?:dollars|bucks|euros?|pounds|quid|usd|eur|gbp|rupees|rs)\\b|\\d{2,6}(?= ?(?:$|[.,!?]|today\\b|now\\b|asap\\b|please\\b|pls\\b|until\\b|till\\b|and i\\b|i\'?ll\\b|i will\\b)))'),
       L('es', '\\bme puedes (?:prestar|enviar|transferir|pasar) (?:dinero|plata)\\b'),
       L('pt', '\\b(?:pode|consegue) (?:me )?(?:fazer um pix|transferir|mandar dinheiro|emprestar)\\b'),
       L('pt', '\\bfaz um pix\\b'),
@@ -1443,6 +1528,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:order|purchase|invoice|transaction|payment) (?:of|for) [$€£₹]\\s?\\d'),
       // 0.1.23: "a duplicate charge will auto-approve", "pending charge of $8,250", "a charge of $499".
       L('en', '\\b(?:pending|duplicate|double) (?:charge|payment|transaction|debit)\\b|\\ba charge of [$€£₹]\\s?\\d|\\bwill (?:be )?auto[- ]?(?:approved?|processed?|debited)\\b'),
+      // 0.1.30 (Barracuda and Talos on callback phishing): "an auto-debit of $349.99", "a recurring payment was set up".
+      L('en', '\\bauto[- ]?(?:debit|pay|payment|renewal) of [$€£₹] ?\\d|\\b(?:recurring|automatic) (?:payment|debit|charge|transfer)\\b(?:[^.!?\\n]|\\.\\d){0,40}\\b(?:was|has been|have been) (?:set up|authori[sz]ed|activated|approved|processed|initiated)\\b'),
       // 0.1.19: the same in the app's other languages (machine-written, need native review)
       L('es', '\\b(?:se (?:le |te )?ha(?:n)? (?:cobrado|cargado|debitado|renovado)|(?:ha|han) sido (?:cobrad|cargad|debitad|renovad)[oa]s?|(?:compra|pedido|factura|transacci[oó]n) (?:de|por) (?:[$€]\\s?)?\\d|suscripci[oó]n\\b[^.!?\\n]{0,40}\\b(?:renovad[oa]|cobrad[oa]))'),
       L('pt', '\\b(?:(?:foi|foram|ser[aá]) (?:cobrad|debitad|renovad|descontad)[oa]s?|(?:compra|pedido|fatura|transa[cç][aã]o) (?:de|no valor de) (?:r\\$\\s?)?\\d|assinatura\\b[^.!?\\n]{0,40}\\b(?:renovada|cobrada))'),
@@ -1610,6 +1697,10 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
   m({ id: 'msg.combo.secrecy-payment', severity: 'high', weight: 65, title: 'Secrecy plus a request for money or codes', detail: 'The message asks for money, a transfer or a code and also tells you to keep it secret or stay on the call. Honest requests do not need secrecy; talk to someone you trust first.', tags: ['combo'], when: [['secrecy'], ['authority', 'wire', 'money-request', 'crypto-payment', 'gift-card', 'safe-account', 'advance-fee', 'otp-request']], advice: ['advice.msg.call-back'] }),
   m({ id: 'msg.combo.long-con', severity: 'high', weight: 70, title: 'This chat follows the script of an investment scam', detail: 'A new contact, talk of a trading platform or inside tips, and a step that involves your money appear together. This is how "pig butchering" scams run, often over weeks: the profits on the screen are invented and the money cannot be taken out.', tags: ['combo'], when: [['stranger', 'move-to-chat'], ['investment-scam', 'invest-talk'], ['small-start', 'deposit-pressure', 'advance-fee', 'crypto-payment']], advice: ['advice.msg.long-con', 'advice.msg.call-back'] }),
   // 0.1.15
+  m({ id: 'msg.combo.fraud-alert-reply', severity: 'medium', weight: 45, title: 'Fraud alert that asks for a reply, then promises a phone call', detail: 'The message asks you to reply YES or NO about a payment and says an agent will call you. Real banks send texts like the first half. In the fake version your reply shows that the number is in use, and the caller who follows poses as the bank and asks you to move money or read out a code. Do not wait for the call. Phone the number printed on your card yourself.', tags: ['combo'], when: [['yes-no-reply'], ['agent-call']], advice: ['advice.msg.call-official'], refs: ['https://www.ftc.gov/news-events/data-visualizations/data-spotlight/2025/04/top-text-scams-2024'] }),
+  m({ id: 'msg.combo.fine-qr', severity: 'high', weight: 62, title: 'Fine or toll notice that asks you to scan a QR code', detail: 'The message says you owe a traffic fine, a parking ticket or a toll and tells you to scan a QR code to pay. The code opens a payment page that takes your card details, and a code hides the address a link would show. Courts and motor-vehicle offices do not collect fines through a QR code in a message. Look up the office yourself.', tags: ['combo'], when: [['gov-fine', 'toll', 'gov-threat'], ['qr-cta']], advice: ['advice.msg.dont-click'], refs: ['https://consumer.ftc.gov/consumer-alerts/2026/04/text-about-traffic-violation-probably-scam'] }),
+  m({ id: 'msg.combo.call-forward-lure', severity: 'high', weight: 68, title: 'A story plus a code that forwards your calls', detail: 'The message gives a reason (a parcel, a blocked SIM or account, a prize) and asks you to dial a code followed by a phone number. Dialling it forwards your calls to the sender, who then receives the calls that read out your bank and chat-app codes. Do not dial it. If you already did, dial ##002# to switch call forwarding off (this works on most networks) and tell your bank.', tags: ['combo'], when: [['ussd-forward'], ['delivery', 'account-threat', 'prize', 'urgency', 'authority', 'gov-agency']], advice: ['advice.msg.caution'] }),
+  m({ id: 'msg.combo.phone-excuse-money', severity: 'high', weight: 66, title: 'Broken-phone story plus a request for money', detail: 'The sender says their phone is broken, lost or borrowed, which is also the excuse for why you cannot call them, and asks for money. This is how the "Hi Mum" scam and taken-over chat accounts ask for money. Call the person on the number you already have, or ask something only they would know, before you send anything.', tags: ['combo'], when: [['phone-excuse'], ['money-request', 'wire', 'gift-card', 'crypto-payment', 'pay-redirect']], advice: ['advice.msg.call-back'] }),
   m({ id: 'msg.combo.gov-fine-threat', severity: 'medium', weight: 45, title: 'Traffic fine with a threat to your licence', detail: 'The message says you owe a traffic fine and threatens your licence, registration or credit score, or rushes you. This is the script of the fake DMV and toll texts sent by the million. Look up the motor-vehicle office yourself.', tags: ['combo'], when: [['gov-fine'], ['gov-threat', 'urgency']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.reactivate-lure', severity: 'high', weight: 70, title: 'Scam text that asks you to reply to unlock its link', detail: 'The message combines a parcel, toll, fine or account story with a request to reply so that its link starts working. Honest companies never ask this. Do not reply and do not open the link.', tags: ['combo'], when: [['reactivate'], ['delivery', 'toll', 'gov-fine', 'gov-threat', 'account-threat', 'urgency', 'prize', 'tax-refund']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.recruiter-pay', severity: 'medium', weight: 45, title: 'Recruiter message promising pay per day', detail: 'Someone you do not know says they found your profile and promises a daily pay figure. Task and "part-time job" scams open exactly like this, then ask you to pay to unlock earnings.', tags: ['combo'], when: [['recruiter', 'job-role'], ['daily-pay', 'move-to-chat', 'job-reply']], advice: ['advice.msg.caution'] }),
