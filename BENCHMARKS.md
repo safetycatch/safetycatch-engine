@@ -4,6 +4,24 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.34 (2026-12-16): fourth review (bypasses and everyday false alarms)
+
+Rules frozen at commit `5ff8eee` (`src/` SHA-256 `d0519b639cfd7e593ddd1afeec0823fd4bcaad610c426e8ad6fce2316d276c2a`). Tuned on the dev split; then the test and held-out splits were run once.
+
+| Set | 0.1.33 | 0.1.34 |
+|---|---|---|
+| IMC25 reported scam texts, test split, warned (of 12,307) | 4,344 | 4,338 |
+| of them English (of 7,739) / other languages (of 681) | 2,812 / 17 | 2,807 / 16 |
+| MOZ-Smishing honest Portuguese texts, test split, false alarms (of 887) | 10 | 8 |
+| Every count on the dev split, the web-page dev half and the PhreshPhish train split | | unchanged |
+| Every other count on the test and held-out splits (commands, links, other messages) | | unchanged |
+
+The six IMC25 reports that are no longer warned were not read (test-split rule). They most likely come from the narrower message patterns of this release (a code request now needs to be about a one-time code, gift-card codes need a send verb, a remittance brand needs a send or pay verb, "safe account" needs a money move or a fraud word): those changes were made to stop false alarms on honest family texts, which the public sets barely contain. The two fewer Portuguese false alarms come from the same direction.
+
+What this does not measure: the bypasses this release closes (pressure words before an ask, line breaks, small-capital letters, quotes and backslashes inside a shell name, wildcard shell names, a lure page that names ClickFix in its footer, index-joined PowerShell names, UPI payee lures) do not occur in the public sets; they are covered by `test/round4-0.1.34.test.ts`.
+
+Raw numbers: `bench/results/test-0.1.34.{json,txt}`, `holdout-0.1.34.{json,txt}`.
+
 ## 0.1.33 (2026-12-15): wildcard command lookup
 
 Rules frozen at commit `673bff1` (`src/` SHA-256 `c5d60cd5dc39b9fe3bfafe5669128f70b85c53dcdf3a58db7fe29d0850f73bee`). Dev, test and held-out splits: every count unchanged from 0.1.32. Raw numbers: `bench/results/test-0.1.33.{json,txt}`, `holdout-0.1.33.{json,txt}`.

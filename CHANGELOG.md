@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.34] - 2026-12-16
+
+Fixes from the fourth review: five reviewers read the engine and tried inputs against the built package, and a second agent re-checked every finding before it was fixed.
+
+### Security
+
+- **"Don't worry" no longer turns a scam ask into safety advice.** The advice guard (which keeps "we will never ask you to buy gift cards" quiet) also silenced "Don't worry, just buy three gift cards and send me the codes", "don't panic, send me the code you just got" and "Do not tell anyone" followed by the ask on the next line or after a comma. Pressure negations (worry, panic, tell anyone, hang up, hesitate, nobody needs to know) are no longer counted, and a line break ends the sentence for the guard. "Never tell anyone your code" and "never share this code" still count as advice.
+- **Small-capital "font" letters** (ᴘᴀʏ ᴛʜᴇ ꜰᴇᴇ) hid a whole message from the phrase rules, and `ᴘaypal.com` was only a low warning. They are now folded one to one to plain letters for matching and are in the look-alike table, so the host is a brand homograph.
+- **Quotes and backslashes inside a shell or downloader name** (`cu''rl`, `"cu"rl`, `ba\sh`, a shell name split by an empty quote pair) and a **wildcard shell name after a pipe** (`| /bin/ba?h`) took a download piped into a shell from high to safe. They are joined back when the result is a shell or downloader name, and `cmd.obfuscation.hidden-keyword` now also covers curl, wget, bash and zsh.
+- **A lure page could cap itself at medium** by naming two strong words in a footer ("protects you from ClickFix and FileFix tricks"). When the page itself carries a command that runs a download (high or critical), only a long article (3,000 characters and four educational words) keeps the medium cap; a shorter page is capped at high.
+- **PowerShell names picked out of another string by index and joined** (Invoke-Obfuscation's stock replacements for iex, and `(Get-Variable '*mdr*').Name[3,11,2]-join''`) count as running text as code (`cmd.ps.built-command-name`).
+- **UPI payment codes:** a lure word in the payee name (shown on the confirm screen, e.g. "Refund Desk") raises `qr.upi-receive-lure`, and upper-case query keys (`PA=`, `PN=`, `TN=`) are read like lower-case ones. Shop names such as "Gift Corner" stay quiet.
+
+### Fixed
+
+- Fewer false alarms on everyday messages: a code for a gate, door or wifi, a code for a pull request or review, a promo code (`SAVE20`), a map pin ("send me the pin and I'll come"), and a postal pin code for a delivery are no longer one-time-code requests. A present ("got you a gift card, code is in the card") needs a send verb to be a gift-card ask, a bare "safe account" needs a money move or a fraud, police or risk word, and Western Union or MoneyGram alone needs a send or pay verb.
+- Changed on purpose: a short page that explains ClickFix in one sentence and also carries a dangerous command is now high (was medium). The analyzer test was updated to the new rule and a long-article case was added.
+- README: 95 brands (said 70), test count, and the obfuscation and Python/Node limits lines now match the code. The corpus no longer marks the Python download-and-exec sample as a known miss (it has been caught since 0.1.15), and a new test fails when a listed known gap is closed.
+
+### Checked
+
+- 2,538 tests. Benchmarks (BENCHMARKS.md): every dev, web-page and PhreshPhish train count unchanged; test split IMC25 4,344 → 4,338 warned and MOZ honest false alarms 10 → 8; held-out unchanged.
+
 ## [0.1.33] - 2026-12-15
 
 ### Fixed

@@ -135,7 +135,7 @@ Rules are declarative data in `src/rules/` (CC-BY-4.0): an id, analyzer, severit
 
 ```bash
 pnpm run check            # typecheck (incl. a no-Node/no-DOM purity check of src/) + tests + build
-pnpm test                 # ~2,540 tests: per-rule cases, corpus, golden outputs, analyzers, i18n, CLI, fuzzing, ReDoS bait
+pnpm test                 # ~2,538 tests: per-rule cases, corpus, golden outputs, analyzers, i18n, CLI, fuzzing, ReDoS bait
 pnpm run golden:update    # record deliberate behaviour changes in test/golden/verdicts.json (review the diff)
 pnpm run prefilters:update # regenerate src/rules/prefilters.generated.ts after changing a rule pattern
 pnpm run knip             # unused files, exports and dependencies
