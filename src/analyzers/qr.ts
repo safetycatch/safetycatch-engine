@@ -237,7 +237,7 @@ export function analyzeQrInternal(input: unknown): Verdict {
       else if (/^\/\/collect/i.test(rest)) b.add('qr.upi-mandate', { params: { payee } });
       else b.add('qr.upi-pay', { params: { payee, ...amountParams(amount, q.get('cu'), (am, cu) => ` (amount ${am}${cu ? ` ${cu}` : ''})`) } });
       if (note && RECEIVE_LURE_RE.test(note)) b.add('qr.upi-receive-lure', { params: { note } });
-      else if (PAYEE_LURE_RE.test(q.get('pn') ?? '')) b.add('qr.upi-receive-lure', { params: { note: (q.get('pn') ?? '').trim() } });
+      else if (PAYEE_LURE_RE.test(q.get('pn') ?? '')) b.add('qr.upi-payee-lure', { params: { payee: (q.get('pn') ?? '').trim() } });
       return b.build();
     }
     case 'ethereum': {

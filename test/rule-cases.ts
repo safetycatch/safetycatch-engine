@@ -431,6 +431,7 @@ export const RULE_CASES: Record<string, RuleCase> = {
   'qr.wifi-enterprise': { pos: ['WIFI:T:WPA2-EAP;S:CorpNet;E:PEAP;I:user;;'], neg: ['WIFI:T:WPA;S:Home;P:pass1234;;'] },
   'qr.upi-pay': { pos: ['upi://pay?pa=shop@okicici&pn=Shop&am=20&cu=INR'], neg: ['https://example.com/'] },
   'qr.upi-receive-lure': { pos: ['upi://pay?pa=x@ybl&pn=Refund%20Desk&tn=Cashback%20credit'], neg: ['upi://pay?pa=x@ybl&pn=Tea&tn=Tea'] },
+  'qr.upi-payee-lure': { pos: ['upi://pay?pa=x@upi&pn=Refund%20Desk&am=5000&cu=INR'], neg: ['upi://pay?pa=shop@upi&pn=Gift%20Corner&am=250'] },
   'qr.upi-mandate': { pos: ['upi://mandate?pa=x@ybl&pn=Subscription'], neg: ['upi://pay?pa=x@ybl&pn=Tea'] },
   'qr.emv-payment': { pos: [PIX_QR()], neg: ['https://example.com/'] },
   'qr.emv-bad-checksum': { pos: [PIX_QR(true)], neg: [PIX_QR()] },

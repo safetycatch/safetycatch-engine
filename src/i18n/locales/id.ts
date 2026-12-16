@@ -98,6 +98,8 @@ export const id: Catalog = {
   'qr.upi-pay.detail': 'Kode ini mengirim uang dari rekening Anda kepada {payee}. Anda tidak perlu memindai kode atau memasukkan PIN UPI untuk menerima uang.',
   'qr.upi-receive-lure.title': 'Katanya Anda akan menerima uang, padahal Anda yang membayar',
   'qr.upi-receive-lure.detail': 'Catatan pembayaran berbunyi "{note}", tetapi memindai kode UPI selalu mengirim uang dari rekening Anda. Ini penipuan umum berkedok pengembalian dana, hadiah, atau cashback.',
+  'qr.upi-payee-lure.title': 'Namanya seperti pengembalian dana atau hadiah, padahal Anda yang membayar',
+  'qr.upi-payee-lure.detail': 'Nama penerimanya "{payee}", tetapi kode ini mengirim uang dari rekening Anda ke penerima itu. Pengembalian dana, hadiah, cashback, atau pemeriksaan KYC yang asli tidak pernah meminta Anda membayar atau memasukkan PIN UPI.',
   'qr.walletconnect.title': 'Menyambungkan dompet kripto Anda ke situs web',
   'qr.crypto-approval.title': 'Memberi izin kepada orang lain untuk mengambil token Anda',
   'qr.apk-download.title': 'Mengunduh aplikasi Android dari luar Play Store',

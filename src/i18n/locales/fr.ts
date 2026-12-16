@@ -98,6 +98,8 @@ export const fr: Catalog = {
   'qr.upi-pay.detail': 'Ce code envoie de l’argent de votre compte à {payee}. Vous n’avez jamais besoin de scanner un code ni de saisir votre code PIN UPI pour recevoir de l’argent.',
   'qr.upi-receive-lure.title': 'Promet de l’argent, mais vous fait payer',
   'qr.upi-receive-lure.detail': 'La note du paiement dit « {note} », mais scanner un code UPI envoie toujours de l’argent depuis votre compte. C’est une arnaque courante au remboursement, au gain ou au cashback.',
+  'qr.upi-payee-lure.title': 'Nommé comme un remboursement ou un gain, mais vous fait payer',
+  'qr.upi-payee-lure.detail': 'Le bénéficiaire s’appelle « {payee} », mais ce code envoie de l’argent depuis votre compte à ce bénéficiaire. Un vrai remboursement, gain, cashback ou contrôle KYC ne vous demande jamais de payer ni de saisir votre code PIN UPI.',
   'qr.walletconnect.title': 'Connecte votre portefeuille crypto à un site web',
   'qr.crypto-approval.title': 'Autorise quelqu’un à prendre vos jetons',
   'qr.apk-download.title': 'Télécharge une application Android hors du Play Store',

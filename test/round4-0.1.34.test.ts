@@ -175,7 +175,7 @@ describe('engine-7: bare nouns in family messages', () => {
 describe('engine-8: UPI payee names and upper-case keys', () => {
   const qrIds = (p: string): string[] => analyzeQrPayload(p).findings.map((f) => f.ruleId);
   test('a lure in the payee name is caught', () => {
-    assert.ok(qrIds('upi://pay?pa=refund.desk@upi&pn=Refund%20Desk&am=5000&cu=INR').includes('qr.upi-receive-lure'));
+    assert.ok(qrIds('upi://pay?pa=refund.desk@upi&pn=Refund%20Desk&am=5000&cu=INR').includes('qr.upi-payee-lure'));
   });
   test('upper-case keys read the same as lower-case ones', () => {
     const lower = analyzeQrPayload('upi://pay?pa=a@upi&pn=Shop&am=10&tn=Refund');
@@ -184,7 +184,7 @@ describe('engine-8: UPI payee names and upper-case keys', () => {
     assert.deepEqual(upper.findings.map((f) => f.ruleId), lower.findings.map((f) => f.ruleId));
   });
   test('an ordinary payee and a gift shop stay low', () => {
-    assert.ok(!qrIds('upi://pay?pa=ramesh@upi&pn=Ramesh%20Kumar&tn=Dinner').includes('qr.upi-receive-lure'));
-    assert.ok(!qrIds('upi://pay?pa=shop@upi&pn=Gift%20Corner&am=250').includes('qr.upi-receive-lure'));
+    assert.ok(!qrIds('upi://pay?pa=ramesh@upi&pn=Ramesh%20Kumar&tn=Dinner').some((id) => id === 'qr.upi-receive-lure' || id === 'qr.upi-payee-lure'));
+    assert.ok(!qrIds('upi://pay?pa=shop@upi&pn=Gift%20Corner&am=250').some((id) => id === 'qr.upi-receive-lure' || id === 'qr.upi-payee-lure'));
   });
 });

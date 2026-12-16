@@ -98,6 +98,8 @@ export const es: Catalog = {
   'qr.upi-pay.detail': 'Este código envía dinero desde tu cuenta a {payee}. Nunca necesitas escanear un código ni introducir tu PIN de UPI para recibir dinero.',
   'qr.upi-receive-lure.title': 'Dice que recibirás dinero, pero te hace pagar',
   'qr.upi-receive-lure.detail': 'La nota del pago dice "{note}", pero escanear un código UPI siempre envía dinero desde tu cuenta. Es una estafa común de reembolsos, premios o cashback.',
+  'qr.upi-payee-lure.title': 'Se llama como un reembolso o premio, pero te hace pagar',
+  'qr.upi-payee-lure.detail': 'El destinatario se llama "{payee}", pero este código envía dinero desde tu cuenta a ese destinatario. Un reembolso, premio, cashback o control KYC real nunca te pide pagar ni introducir tu PIN de UPI.',
   'qr.walletconnect.title': 'Conecta tu billetera de criptomonedas a un sitio web',
   'qr.crypto-approval.title': 'Da permiso a alguien para llevarse tus tokens',
   'qr.apk-download.title': 'Descarga una aplicación de Android fuera de Play Store',
