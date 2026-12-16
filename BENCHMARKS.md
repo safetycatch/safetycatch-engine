@@ -4,6 +4,12 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.35 (2026-12-16): UPI payee-name wording
+
+Rules frozen at commit `b933918` (`src/` SHA-256 `856b843c2166a3e95111bd0f492b10dec0505d8834091faae6ca0ca317d0a47d`). Tuned on nothing: the only change is that a lure word in a UPI payee name now has its own finding (`qr.upi-payee-lure`) with wording that names the payee, instead of reusing the payment-note finding. Every count on the dev split, the web-page dev half and the PhreshPhish train split, compared with the same commit before the change: unchanged. Test and held-out splits, run once: every count unchanged from 0.1.34.
+
+The test run was started a few minutes before the version string in `src/version.ts` was folded into the frozen commit, so `test-0.1.35.{json,txt}` print "0.1.34" as the engine version; the rules were the same (`src/version.ts` was the only difference). Raw numbers: `bench/results/test-0.1.35.{json,txt}`, `holdout-0.1.35.{json,txt}`.
+
 ## 0.1.34 (2026-12-16): fourth review (bypasses and everyday false alarms)
 
 Rules frozen at commit `5ff8eee` (`src/` SHA-256 `d0519b639cfd7e593ddd1afeec0823fd4bcaad610c426e8ad6fce2316d276c2a`). Tuned on the dev split; then the test and held-out splits were run once.

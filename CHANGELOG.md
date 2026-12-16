@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.35] - 2026-12-16
+
+### Fixed
+
+- **A UPI code whose payee name is the lure no longer quotes it as "the payment note".** 0.1.34 caught payee names such as "Refund Desk", "KYC Update" or "Cashback Team" (high), but reused the payment-note finding, so the warning read `The payment note says "Refund Desk"` when the code had no note at all. That case is now its own finding, `qr.upi-payee-lure` (high, same weight): "Named like a refund or prize, but it makes you pay. The payee is called "Refund Desk", but this code sends money from your account to that payee. A real refund, prize, cashback or KYC check never asks you to pay or enter your UPI PIN." Translated in all 7 languages (machine translation). A lure in the note itself keeps the old finding and wording, and only one of the two is reported. Shop and personal names ("Gift Corner", "Rewardz Cafe", a person's name) stay at the low "UPI payment" note.
+
+### Checked
+
+- 4 new tests in `test/upi-payee-0.1.35.test.ts` plus a per-rule case (2,544 tests). Every benchmark count unchanged on the dev, test and held-out splits (see BENCHMARKS.md).
+
 ## [0.1.34] - 2026-12-16
 
 Fixes from the fourth review: five reviewers read the engine and tried inputs against the built package, and a second agent re-checked every finding before it was fixed.
