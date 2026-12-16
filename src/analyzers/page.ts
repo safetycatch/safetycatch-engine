@@ -94,12 +94,20 @@ function analyzePageInternal(input: unknown, ctx: PageContext): Verdict {
       if (STRONG_EDUCATIONAL.has(i)) strong++;
     }
   }
-  if (educational >= 2 && strong >= 1 && (norm.text.length >= 3000 || strong >= 2 || educational >= 4)) {
-    b.add('page.educational');
-    b.capLevel('medium');
-  }
+  const educationalPage = educational >= 2 && strong >= 1 && (norm.text.length >= 3000 || strong >= 2 || educational >= 4);
 
   b.applyCombos(PAGE_RULES);
+  if (educationalPage) {
+    b.add('page.educational');
+    // 0.1.34: a lure page's author can write the strong words too ("This check protects you from ClickFix and FileFix
+    // tricks."). When the page itself carries a command that runs a download, only a long article (3,000 characters
+    // and four educational words) is still capped at medium; a short page is capped at high, so it keeps a warning.
+    const runsCommand =
+      b.has('page.combo.clickfix-with-command') ||
+      b.findings.some((f) => f.ruleId === 'page.embedded-command' && levelRank(f.severity) >= levelRank('high'));
+    const article = norm.text.length >= 3000 && educational >= 4;
+    b.capLevel(runsCommand && !article ? 'high' : 'medium');
+  }
   // Both tell the same story (a toll or parcel page that wants the bank's code): keep one, so the level stays high.
   if (b.has('page.combo.code-relay-bank')) b.remove((f) => f.ruleId === 'page.combo.code-relay-card-otp');
   return b.build();

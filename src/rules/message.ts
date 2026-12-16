@@ -545,7 +545,16 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     tags: ['otp-request'],
     notAfter: /(?:\bdo not|\bdon'?t|\bnever|\bnobody|\bno one|\bnot to|\bnunca|\bjamás|\bjamais|\bne\b[^.!?]{0,20}\bpas|\bjangan|\bmat\b|कभी|न करें)[^.!?]{0,30}$/i,
     patterns: [
-      L('en', '\\b(?:send|share|forward|tell|give|read(?: out)?|text|reply with|provide)(?: me| us| it)?(?: back)?(?: the| that| your| this)?(?: (?:4|5|6|8)[- ]digit| six[- ]digit| one[- ]time)? (?:code|otp|one[- ]time (?:code|password|pin)|verification code|security code|confirmation code|passcode|pin(?: number)?)\\b'),
+      L('en', '\\b(?:send|share|forward|tell|give|read(?: out)?|text|reply with|provide)(?: me| us| it)?(?: back)?(?: the| that| your| this)?(?: (?:4|5|6|8)[- ]digit| six[- ]digit| one[- ]time)? (?:code|otp|one[- ]time (?:code|password|pin)|verification code|security code|confirmation code|passcode|pin(?: number)?)\\b' +
+        // 0.1.34: everyday codes and pins are not one-time codes: a gate, door or wifi code, code for a pull request
+        // or review, a promo code ("share the code save20"), a map pin ("send me the pin and I'll come"), a postal
+        // pin code for a delivery.
+        '(?! (?:for (?:the |your |our |my )?(?:gate|door|front door|wifi|wi-fi|lock|locker|building|alarm|garage|parking|apartment|flat|entrance|keypad|bike lock|pr|pull request|review)\\b' +
+        '|when (?:the |your |my )?(?:pr|pull request|build|branch|commit|patch|review)\\b' +
+        '|(?=[a-z]{0,12}\\d)(?=\\d{0,12}[a-z])[a-z0-9]{4,14}\\b' +
+        '|with (?:your |all (?:your )?)?friends\\b' +
+        '|(?:and|so) i(?:\'ll| will| can) (?:come|find|meet|pick)\\b' +
+        '|code\\b[^.!?]{0,30}\\b(?:deliver|address|area|postal|shipping|courier)))'),
       L('en', '\\b(?:code|otp)\\b[^.!?]{0,40}\\b(?:you (?:just )?(?:received|got)|sent to (?:your|you))\\b[^.!?]{0,40}\\b(?:send|share|forward|tell|give|read)\\b'),
       L('en', '\\b(?:accidentally|mistakenly|by mistake) sent (?:a |my |the |you )?(?:code|otp)\\b'),
       L('es', '\\b(?:envíame|envíe|comparte|dime|reenvía)(?:me)? (?:el )?(?:código|otp|pin)\\b'),
@@ -571,7 +580,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     tags: ['gift-card'],
     patterns: [
       L('en', '\\b(?:buy|purchase|get|send|pay (?:with|in|using|by)|scratch(?: off)?)\\b[^.!?]{0,40}\\b(?:gift ?cards?|itunes cards?|apple gift cards?|google play (?:gift )?cards?|steam (?:gift |wallet )?cards?|amazon (?:gift )?cards?|ebay (?:gift )?cards?|vanilla (?:visa )?(?:gift )?cards?|razer gold)\\b'),
-      L('en', '\\b(?:gift ?cards?|google play cards?|itunes cards?|steam cards?)\\b[^.!?]{0,40}\\b(?:codes?|numbers?|pictures?|photos?|pins?|scratch)\\b'),
+      // 0.1.34: card codes only with a send or share verb ("Got you an Amazon gift card, code is in the card!" is a present).
+      L('en', '\\b(?:gift ?cards?|google play cards?|itunes cards?|steam cards?)\\b[^.!?]{0,40}\\b(?:codes?|numbers?|pictures?|photos?|pins?)\\b[^.!?]{0,30}\\b(?:send|text|share|give|read|tell|forward|email|whatsapp)\\b'),
+      L('en', '\\b(?:send|text|share|give|read|tell|forward|email|whatsapp|scratch)\\b[^.!?]{0,30}\\b(?:gift ?cards?|google play cards?|itunes cards?|steam cards?)\\b[^.!?]{0,40}\\b(?:codes?|numbers?|pictures?|photos?|pins?|scratch)\\b'),
       L('es', '\\b(?:compra|comprar|envía|enviar)\\b[^.!?]{0,30}\\btarjetas? de regalo\\b'),
       L('pt', '\\b(?:compre|comprar|envie|enviar)\\b[^.!?]{0,30}\\b(?:cartões?|cartao) (?:de )?presente\\b'),
       L('fr', '\\b(?:achetez|acheter|envoyez)\\b[^.!?]{0,30}\\bcartes? cadeaux?\\b'),
@@ -618,7 +629,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     detail: 'The message asks for a wire, Zelle, Cash App or similar transfer, which is very hard to get back once sent.',
     tags: ['wire'],
     patterns: [
-      L('en', '\\b(?:wire transfer|western union|moneygram|remitly|worldremit)\\b'),
+      // 0.1.34: a remittance brand alone is not an ask ("picked up the parcel from the Western Union counter").
+      L('en', '\\bwire transfer\\b'),
+      L('en', '\\b(?:send|pay|transfer|wire|deposit)\\b[^.!?]{0,40}\\b(?:western union|moneygram|remitly|worldremit)\\b|\\b(?:western union|moneygram|remitly|worldremit)\\b[^.!?]{0,40}\\b(?:send|pay|transfer|deposit)\\b'),
       L('en', '\\b(?:zelle|cash ?app|venmo)\\b[^.!?]{0,30}\\b(?:send|pay|transfer)\\b'),
       L('en', '\\b(?:send|pay|transfer)\\b[^.!?]{0,30}\\b(?:zelle|cash ?app|venmo)\\b'),
     ],
@@ -1209,7 +1222,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     notAfter: /(?:\bnever|\bwill not|\bwon'?t|\bdo not|\bdon'?t|\b(?:fraudsters|scammers|criminals|impostors)\b[^.!?]{0,25}\b(?:may|might|will|often|can|could|try to)|\bnunca|\bjamais|\bjangan|\bkabhi nahi)[^.!?]{0,80}$/i,
     patterns: [
       L('en', '\\b(?:move|transfer|send|put|shift)\\b[^.!?]{0,40}\\b(?:money|funds|savings|balance|deposits?)\\b[^.!?]{0,30}\\b(?:to|into) (?:a|an|our|the|your new|this) (?:safe|secure|protected|holding|temporary|government|rbi|verification|supervision) account\\b'),
-      L('en', '\\bsafe account\\b'),
+      // 0.1.34: a bare "safe account" ("opened a safe account for the kids' savings") needs a money move or a fraud,
+      // police or risk word in the same sentence.
+      L('en', '\\b(?:move|moving|transfer|send|put|shift|wire)\\b[^.!?]{0,60}\\bsafe account\\b|\\bsafe account\\b[^.!?]{0,80}\\b(?:transfer|move|wire|police|fraud|compromised|hacked|investigat\\w*|officer|protect|at risk)\\b|\\b(?:transfer|move|wire|police|fraud|compromised|hacked|investigat\\w*|officer|protect|at risk)\\b[^.!?]{0,80}\\bsafe account\\b'),
       L('es', '\\btransf\\w+\\b[^.!?]{0,40}\\ba una cuenta (?:segura|protegida)\\b'),
       L('pt', '\\btransf\\w+\\b[^.!?]{0,40}\\bpara uma conta (?:segura|protegida)\\b'),
       L('fr', '\\b(?:transf\\w+|vir\\w+)\\b[^.!?]{0,40}\\bvers un compte (?:sécurisé|de sécurité|protégé)\\b'),

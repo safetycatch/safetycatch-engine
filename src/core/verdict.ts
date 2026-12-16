@@ -12,6 +12,34 @@ import { firstMatch, globalize, mapSpan, type Normalized, safeEvidence } from '.
 
 /** Maximum findings returned in one verdict (most severe first). */
 const MAX_FINDINGS = 50;
+
+/**
+ * 0.1.34: a negation that pushes rather than warns ("don't worry", "don't panic", "don't tell anyone.", "never
+ * mind", "nobody needs to know"). Removed from the look-back before an advice guard is tested, so it cannot turn
+ * the ask that follows into "advice". "Never tell anyone your code" keeps its negation (an object follows).
+ */
+const PRESSURE_NEGATION_RE =
+  /\b(?:do not|don'?t|never|nobody|no one)\s+(?:worry|panic|stress|be (?:afraid|scared|alarmed|worried|nervous)|tell (?:any ?one|anybody|your (?:family|wife|husband|parents|kids|children|bank))\b(?!\s+(?:your|the|this|that|it|our)\b)|hang up|delay|wait|hesitate|mind|forget|needs? to know|has to know|will know|must know)/gi;
+
+/**
+ * Start of the look-back window for an advice guard: `start`, or later when the original text has a line break
+ * between `start` and `end` (normalised text turned the break into a space).
+ */
+function lineStartBefore(text: string, start: number, end: number, src: { norm: Normalized; original: string } | undefined): number {
+  if (!src) {
+    const nl = text.lastIndexOf('\n', end - 1);
+    return nl >= start ? nl + 1 : start;
+  }
+  const { map } = src.norm;
+  for (let k = end - 1; k >= start; k--) {
+    if (text.charCodeAt(k) !== 0x20) continue;
+    const from = map[k] as number;
+    const to = k + 1 < map.length ? (map[k + 1] as number) : src.original.length;
+    const gap = src.original.slice(from, to);
+    if (gap.includes('\n') || gap.includes('\r')) return k + 1;
+  }
+  return start;
+}
 /** Maximum advice lines in one verdict. */
 const MAX_ADVICE = 4;
 
@@ -208,7 +236,7 @@ export class VerdictBuilder {
       for (const c of patterns) {
         if (!possible(c)) continue;
         const lp = asLangPattern(c.p);
-        const hit = this.findMatch(lp.re, text, rule.notAfter);
+        const hit = this.findMatch(lp.re, text, rule.notAfter, opts.norm && opts.original !== undefined ? { norm: opts.norm, original: opts.original } : undefined);
         if (!hit) continue;
         let span: [number, number] | undefined;
         if (opts.spans !== false) {
@@ -223,7 +251,12 @@ export class VerdictBuilder {
     }
   }
 
-  private findMatch(re: RegExp, text: string, notAfter: RegExp | undefined): { index: number; text: string } | undefined {
+  private findMatch(
+    re: RegExp,
+    text: string,
+    notAfter: RegExp | undefined,
+    src?: { norm: Normalized; original: string },
+  ): { index: number; text: string } | undefined {
     if (!notAfter) return firstMatch(re, text);
     const g = globalize(re); // cached: rebuilding regexes on every call was a major slowdown
     g.lastIndex = 0;
@@ -233,7 +266,12 @@ export class VerdictBuilder {
     while ((m = g.exec(text)) !== null && guard++ < 50) {
       // 0.1.29: 90 characters (was 40), so "we will never ask customers to buy gift cards or to move money to..."
       // reaches the "never". Every guard stops at the sentence start by itself.
-      const before = text.slice(Math.max(0, m.index - 90), m.index);
+      const start = Math.max(0, m.index - 90);
+      // 0.1.34: a line break ends the sentence too ("Do not tell anyone" on one line, "Buy three gift cards" on the
+      // next). Normalised text has turned it into a space, so it is looked up in the original text.
+      const cut = lineStartBefore(text, start, m.index, src);
+      // 0.1.34: "don't worry", "don't panic", "don't tell anyone." are pressure, not safety advice.
+      const before = text.slice(cut, m.index).replace(PRESSURE_NEGATION_RE, ' ');
       if (!notAfter.test(before)) {
         found = { index: m.index, text: m[0] };
         break;

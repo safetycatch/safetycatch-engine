@@ -50,5 +50,11 @@ export const QR_RULES: readonly RuleDef[] = [
 ];
 
 /** Payment notes that promise money to the scanner (UPI "receive" scams). */
+/**
+ * 0.1.34: lure words in the payee name, which the UPI app shows on its confirm screen ("Refund Desk"). Narrower than
+ * the note list, because shops are often named after gifts, deposits or returns.
+ */
+export const PAYEE_LURE_RE: RegExp = /\b(?:refunds?|cash ?back|prizes?|rewards?|lottery|winners?|kyc|claims?|rifund)\b/i;
+
 export const RECEIVE_LURE_RE: RegExp =
   /\b(?:refund|cash ?back|prize|reward|receive|received|credit(?:ed)?|lottery|winner|won|gift|bonus|kyc|verification|verify|return(?:ed)?|reversal|deposit|claim|rifund)\b/i;

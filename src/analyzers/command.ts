@@ -278,6 +278,19 @@ export function deobfuscateCommand(text: string): { text: string; tricks: string
       t = next;
     }
   }
+  // 0.1.34: bash and zsh drop quotes and backslashes inside a word before running it, so "cu''rl", "\"cu\"rl" and
+  // "ba\sh" run curl and bash, and a wildcard such as "/bin/ba?h" after a pipe runs a shell. Only words that come
+  // out as a shell or downloader name are rewritten; any other quoted text is left alone.
+  const shellWords = unquoteShellWords(t);
+  if (shellWords !== t) {
+    tricks.push('quotes inside a word');
+    t = shellWords;
+  }
+  const globbed = expandShellGlobs(t);
+  if (globbed !== t) {
+    tricks.push('wildcards in the shell name');
+    t = globbed;
+  }
   // 0.1.28: "[char](98+7)" is folded to "[char]105" first, and number lists with an offset are decoded.
   const piped = decodeIntPipelines(t.replace(/\[char\]\s{0,3}\(\s{0,3}(\d{1,5})\s{0,3}([-+])\s{0,3}(\d{1,5})\s{0,3}\)/gi, (_m, a: string, op: string, b: string) => `[char]${Math.max(0, op === '+' ? Number(a) + Number(b) : Number(a) - Number(b))}`));
   if (piped !== t) {
@@ -316,6 +329,58 @@ export function deobfuscateCommand(text: string): { text: string; tricks: string
     t = psVars;
   }
   return { text: t, tricks };
+}
+
+/** Program names that a quote or backslash inside the word may hide (see {@link unquoteShellWords}). */
+const SHELL_WORD_NAMES: ReadonlySet<string> = new Set([
+  'bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'curl', 'wget', 'python', 'python3', 'perl', 'ruby', 'node', 'php',
+  'osascript', 'base64', 'eval', 'source', 'nc', 'ncat', 'sudo',
+]);
+/** A shell word made of plain characters, backslash-escaped letters and short quoted pieces. */
+const SHELL_WORD_RE = /(?<![\w'"\\$])(?:[A-Za-z0-9_/.-]|\\[A-Za-z]|'[A-Za-z0-9_/.-]{0,12}'|"[A-Za-z0-9_/.-]{0,12}")+/g;
+
+/** Join "cu''rl", "\"cu\"rl" and "ba\sh" when the joined word (or its last path part) is a program name. */
+function unquoteShellWords(text: string): string {
+  if (!/['"\\]/.test(text)) return text;
+  return text.replace(SHELL_WORD_RE, (word) => {
+    if (!/['"\\]/.test(word)) return word;
+    const joined = word.replace(/\\([A-Za-z])/g, '$1').replace(/['"]/g, '');
+    const base = (joined.split('/').pop() ?? '').toLowerCase();
+    return SHELL_WORD_NAMES.has(base) ? joined : word;
+  });
+}
+
+const SHELL_NAMES = ['bash', 'sh', 'zsh', 'dash', 'ksh'] as const;
+/** A wildcard program name right after a pipe ("| /bin/ba?h", "| ba[s]h"). */
+const PIPE_GLOB_RE = /(\|\s{0,3}(?:sudo\s+)?(?:\/[\w.-]{1,20}){0,3}\/?)([a-z?*[\]]{1,12})(?=\s|$|;|&|\))/gi;
+
+/** Replace a wildcard shell name after a pipe with the one shell name it matches. */
+function expandShellGlobs(text: string): string {
+  if (!text.includes('|') || !/[?*[]/.test(text)) return text;
+  return text.replace(PIPE_GLOB_RE, (all, head: string, name: string) => {
+    if (!/[?*[]/.test(name)) return all;
+    let source = '';
+    for (let i = 0; i < name.length; i++) {
+      const c = name[i] as string;
+      if (c === '?') source += '.';
+      else if (c === '*') source += '.{0,8}';
+      else if (c === '[') {
+        const end = name.indexOf(']', i + 1);
+        if (end < 0) return all;
+        source += `[${name.slice(i + 1, end).replace(/[^a-z]/gi, '')}]`;
+        i = end;
+      } else if (c === ']') return all;
+      else source += c.toLowerCase();
+    }
+    let re: RegExp;
+    try {
+      re = new RegExp(`^${source}$`, 'i');
+    } catch {
+      return all;
+    }
+    const hit = SHELL_NAMES.find((s) => re.test(s));
+    return hit !== undefined ? `${head}${hit}` : all;
+  });
 }
 
 const QUOTED_RE = /(['"])([^'"\n]{0,40})\1/g;

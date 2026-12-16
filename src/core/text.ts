@@ -106,6 +106,18 @@ function isWideSpace(code: number): boolean {
   );
 }
 
+/**
+ * 0.1.34: Latin small capitals that "font generator" sites use for whole messages ("ᴘᴀʏ ᴛʜᴇ ꜰᴇᴇ"). NFKC leaves them
+ * alone and they sit in the Latin blocks, so phrase rules went blind without raising msg.mixed-script. Each folds one
+ * to one to its ASCII letter (spans stay valid). The same letters are in the confusables table for host names.
+ */
+export const SMALL_CAPITALS: ReadonlyMap<number, number> = new Map([
+  [0x1d00, 0x61], [0x0299, 0x62], [0x1d04, 0x63], [0x1d05, 0x64], [0x1d07, 0x65], [0xa730, 0x66], [0x0262, 0x67],
+  [0x029c, 0x68], [0x026a, 0x69], [0x1d0a, 0x6a], [0x1d0b, 0x6b], [0x029f, 0x6c], [0x1d0d, 0x6d], [0x0274, 0x6e],
+  [0x1d0f, 0x6f], [0x1d18, 0x70], [0x0280, 0x72], [0xa731, 0x73], [0x1d1b, 0x74], [0x1d1c, 0x75], [0x1d20, 0x76],
+  [0x1d21, 0x77], [0x028f, 0x79], [0x1d22, 0x7a],
+]);
+
 /** Result of {@link normalizeForMatch}. */
 export interface Normalized {
   /** Lower-cased, NFKC-folded text with invisible characters removed and whitespace runs collapsed to one space. */
@@ -199,6 +211,15 @@ export function normalizeForMatch(input: string): Normalized {
       i++;
       continue;
     }
+    const small = width === 1 ? SMALL_CAPITALS.get(code) : undefined;
+    if (small !== undefined) {
+      grow(1);
+      out[n] = small;
+      map[n++] = i;
+      lastWasSpace = false;
+      i++;
+      continue;
+    }
     if (lowerAll !== undefined) {
       grow(2);
       out[n] = lowerAll.charCodeAt(i);
@@ -215,7 +236,7 @@ export function normalizeForMatch(input: string): Normalized {
     let j = i + width;
     while (j < len) {
       const c = input.charCodeAt(j);
-      if (c < 0x80 || isInvisibleBmp(c) || isWideSpace(c) || c === 0x3a3) break; // 0x3a3: capital sigma (context-dependent lower case)
+      if (c < 0x80 || isInvisibleBmp(c) || isWideSpace(c) || c === 0x3a3 || SMALL_CAPITALS.has(c)) break; // 0x3a3: capital sigma (context-dependent lower case)
       if (c >= 0xd800 && c <= 0xdbff && j + 1 < len) {
         const d = input.charCodeAt(j + 1);
         if (d >= 0xdc00 && d <= 0xdfff) {

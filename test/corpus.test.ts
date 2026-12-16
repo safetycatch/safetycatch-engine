@@ -46,4 +46,13 @@ describe('known gaps are still documented', () => {
     assert.ok(CORPUS.some((s) => s.known === 'miss'));
     assert.ok(CORPUS.some((s) => s.known === 'false-alarm'));
   });
+  // 0.1.34: a gap that a later rule closed must leave the list (the Python download-exec sample stayed marked as a miss
+  // for many releases, which kept it out of the assertions above).
+  for (const s of CORPUS.filter((x) => x.known !== undefined)) {
+    test(`still a known ${s.known}: ${s.analyzer}: ${s.note}`, () => {
+      const v = runAnalyzer(s.analyzer, s.ctx ? { input: s.input, ctx: s.ctx } : s.input);
+      const flagged = isAtLeast(v.level, 'medium');
+      assert.equal(flagged, s.known === 'false-alarm', `stale known gap: ${s.note} is now ${v.level}`);
+    });
+  }
 });

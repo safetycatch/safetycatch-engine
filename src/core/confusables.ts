@@ -10,7 +10,7 @@
  * see ROADMAP.md for the plan to generate a larger table.
  */
 
-import { charClass } from './text.ts';
+import { charClass, SMALL_CAPITALS } from './text.ts';
 
 const CONFUSABLE_PAIRS: ReadonlyArray<readonly [string, string]> = [
   // Cyrillic lower case
@@ -34,11 +34,17 @@ const CONFUSABLE_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['ᴏ', 'o'], ['ᴠ', 'v'], ['ᴡ', 'w'], ['ᴢ', 'z'], ['ɴ', 'n'], ['ʀ', 'r'], ['ꜱ', 's'], ['ʏ', 'y'], ['ȷ', 'j'],
   ['ø', 'o'], ['đ', 'd'], ['ħ', 'h'], ['ŧ', 't'], ['ƀ', 'b'], ['ɨ', 'i'], ['ʉ', 'u'], ['ɵ', 'o'], ['æ', 'ae'],
   ['œ', 'oe'], ['℮', 'e'],
+  // 0.1.34: Cyrillic ghe with stroke, used for "f" in small-capital text (the small capitals themselves are added below)
+  ['\u0493', 'f'],
   // Dashes that look like a hyphen
   ['‐', '-'], ['‑', '-'], ['‒', '-'], ['\u2013', '-'], ['\u2014', '-'], ['\u2015', '-'], ['−', '-'],
 ];
 
-const CONFUSABLE_MAP: ReadonlyMap<string, string> = new Map(CONFUSABLE_PAIRS);
+const CONFUSABLE_MAP: ReadonlyMap<string, string> = new Map([
+  ...CONFUSABLE_PAIRS,
+  // 0.1.34: every small capital that normalisation folds (ᴘaypal.com reads as paypal.com)
+  ...[...SMALL_CAPITALS].map(([from, to]) => [String.fromCharCode(from), String.fromCharCode(to)] as const),
+]);
 
 // Combining-mark blocks (explicit ranges: much cheaper to compile than \p{M}).
 const MARKS_RE = new RegExp(charClass([[0x300, 0x36f], [0x483, 0x489], [0x1ab0, 0x1aff], [0x1dc0, 0x1dff], [0x20d0, 0x20ff], [0xfe20, 0xfe2f]]), 'g');

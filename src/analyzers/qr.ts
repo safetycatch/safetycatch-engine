@@ -5,7 +5,7 @@ import { hostMatches } from '../core/domain.ts';
 import { capInput, safeEvidence } from '../core/text.ts';
 import { extractUrls, parseUrlLoose } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
-import { RECEIVE_LURE_RE } from '../rules/qr.ts';
+import { PAYEE_LURE_RE, RECEIVE_LURE_RE } from '../rules/qr.ts';
 import type { Verdict } from '../types.ts';
 import { analyzeAuthInternal } from './auth.ts';
 import { analyzeMessageInternal } from './message.ts';
@@ -148,6 +148,16 @@ function queryOf(payload: string): URLSearchParams {
   return new URLSearchParams(q >= 0 ? payload.slice(q + 1) : '');
 }
 
+/** 0.1.34: the same query with lower-case keys (an upper-case UPI code lost its payee, amount and note). First value wins. */
+function lowerKeys(q: URLSearchParams): URLSearchParams {
+  const out = new URLSearchParams();
+  for (const [k, v] of q) {
+    const key = k.toLowerCase();
+    if (!out.has(key)) out.set(key, v);
+  }
+  return out;
+}
+
 /**
  * Classify and explain a decoded QR code: web links (checked with the URL and
  * sign-in analyzers), Wi-Fi, payments (UPI, EMVCo/Pix), crypto wallets and
@@ -218,7 +228,7 @@ export function analyzeQrInternal(input: unknown): Verdict {
     }
     case 'upi': {
       type('payment');
-      const q = queryOf(t);
+      const q = lowerKeys(queryOf(t));
       const payee = (q.get('pn') || q.get('pa') || 'unknown').trim();
       const amount = q.get('am');
       const note = q.get('tn') ?? '';
@@ -227,6 +237,7 @@ export function analyzeQrInternal(input: unknown): Verdict {
       else if (/^\/\/collect/i.test(rest)) b.add('qr.upi-mandate', { params: { payee } });
       else b.add('qr.upi-pay', { params: { payee, ...amountParams(amount, q.get('cu'), (am, cu) => ` (amount ${am}${cu ? ` ${cu}` : ''})`) } });
       if (note && RECEIVE_LURE_RE.test(note)) b.add('qr.upi-receive-lure', { params: { note } });
+      else if (PAYEE_LURE_RE.test(q.get('pn') ?? '')) b.add('qr.upi-receive-lure', { params: { note: (q.get('pn') ?? '').trim() } });
       return b.build();
     }
     case 'ethereum': {
