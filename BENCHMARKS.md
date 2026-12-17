@@ -4,6 +4,12 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.36 (2026-12-17): fifth review (internal limits)
+
+Rules frozen at commit `b038623` (`src/` SHA-256 `953035330195f00d89914d65cee88c3d675f44f44fe16edbafd8d6a207f18d12`). Tuned on nothing: every change closes a padding or decoy bypass at an internal limit (more than 10 addresses in a command, more than 5 links in a message, more than 40 command-looking lines on a page, more than 200 secrets of one kind), stops trusting a brand's domain where anyone can publish (code relay on Google Sites, Forms, SharePoint and shared AI chats; "official" downloads judged by the referrer or page), and keeps a capped score inside its level's band. The full dev split, the PhreshPhish train split and the web-page dev half, run after the last edit and compared with 0.1.35 on the same machine: every count unchanged (only timings differ). Test and held-out splits, run once after the freeze: every count unchanged from 0.1.35. The public sets do not contain inputs at these limits, so the fixes are measured by `test/limits-0.1.36.test.ts`, not by these tables. CredData was not run (it reports its dev and test halves together, and it scans one line at a time, far below the redaction limit).
+
+Raw numbers: `bench/results/test-0.1.36.{json,txt}`, `holdout-0.1.36.{json,txt}`.
+
 ## 0.1.35 (2026-12-16): UPI payee-name wording
 
 Rules frozen at commit `b933918` (`src/` SHA-256 `856b843c2166a3e95111bd0f492b10dec0505d8834091faae6ca0ca317d0a47d`). Tuned on nothing: the only change is that a lure word in a UPI payee name now has its own finding (`qr.upi-payee-lure`) with wording that names the payee, instead of reusing the payment-note finding. Every count on the dev split, the web-page dev half and the PhreshPhish train split, compared with the same commit before the change: unchanged. Test and held-out splits, run once: every count unchanged from 0.1.34.

@@ -31,7 +31,7 @@ Fixes from the fifth review (round 5): padding and decoys at the engine's intern
 
 ### Checked
 
-- BENCH_PLACEHOLDER
+- 23 new tests in `test/limits-0.1.36.test.ts` (2,567 in all); typecheck, knip and build pass. Every benchmark count unchanged on the dev, test and held-out splits (BENCHMARKS.md); the fixed inputs are not in the public sets.
 
 ## [0.1.35] - 2026-12-16
 
