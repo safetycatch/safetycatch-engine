@@ -28,12 +28,12 @@ Analyzers call each other as below. `message` and `qr` call each other (a QR cod
 ```mermaid
 flowchart LR
   URL[url] -->|redirect, blob and proxy targets| URL
-  CMD[command] -->|decoded payloads, at most 5| CMD
+  CMD[command] -->|decoded payloads, at most 12; more = incomplete| CMD
   CMD -->|up to 10 addresses; full check for 5| URL
-  PAGE[page] -->|command-looking lines, 200 lines / 24,000 characters| CMD
+  PAGE[page] -->|every command-looking line, in chunks of 200 lines / 24,000 characters| CMD
   DL[download] --> URL
-  MSG[message] -->|up to 40 links; full check for 5, other sites first| URL
-  MSG -->|same 5 links, as sent in a message| AUTH[auth]
+  MSG[message] -->|up to 200 links; full check for 5, other sites first| URL
+  MSG -->|every extracted link, as sent in a message| AUTH[auth]
   MSG -->|app links, at most 5| QR[qr]
   MSG --> CODE[code]
   QR --> URL

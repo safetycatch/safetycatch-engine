@@ -18,8 +18,12 @@ import { analyzeUrlInternal } from './url.ts';
 
 /** Links that get the full URL and sign-in analysis; links not already looked at by the cheap host checks below. */
 const MAX_LINKS = 5;
-/** Links extracted from one message (each gets the cheap official-host and brand-mismatch checks). */
-const MAX_EXTRACTED = 40;
+/**
+ * Links extracted from one message. Each gets the cheap official-host, sign-in (device-code, consent) and
+ * brand-mismatch checks. 0.1.37: raised from 40 so that a pile of real links cannot push a phishing link out
+ * of sight; a message with even more links is marked "could not check" instead of being judged on part of it.
+ */
+const MAX_EXTRACTED = 200;
 /** Invisible characters hidden inside words (zero-width joiner is excluded because emoji use it). */
 const HIDDEN_IN_WORD_RE = new RegExp(`${WORD_CLASS}${charClass([[0xad, 0xad], [0x180e, 0x180e], [0x200b, 0x200c], [0x2060, 0x2060], [0xfeff, 0xfeff]])}{1,40}${WORD_CLASS}`, 'g');
 const WORD_RE = new RegExp(`${WORD_CLASS}{3,40}`, 'g');
@@ -74,6 +78,7 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
   if (found.length > MAX_EXTRACTED) {
     found.length = MAX_EXTRACTED;
     b.meta['linksSkipped'] = true;
+    b.markIncomplete();
   }
   const links = found.filter((l) => l.kind !== 'app');
   const appLinks = found.filter((l) => l.kind === 'app');
@@ -103,9 +108,11 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
     for (const { link } of ordered.slice(0, MAX_LINKS)) {
       const v = analyzeUrlInternal(link.url, {}, depth + 1);
       b.merge(v, { minSeverity: 'low', exclude: (f) => f.ruleId === 'url.insecure-http' });
-      // A sign-in link that arrives in a message was sent by someone: device-code and consent links are judged accordingly.
-      b.merge(analyzeAuthInternal(link.url, { via: 'message' }), { minSeverity: 'low' });
     }
+    // A sign-in link that arrives in a message was sent by someone: device-code and consent links are judged
+    // accordingly. 0.1.37: every link gets this check, whatever its position. In 0.1.36 the reordering above
+    // pushed an official device-code link (microsoft.com/devicelogin) out of the five full checks.
+    for (const { link } of checked) b.merge(analyzeAuthInternal(link.url, { via: 'message' }), { minSeverity: 'low' });
     for (const link of appLinks.slice(0, MAX_LINKS)) {
       b.add('msg.link-unofficial');
       b.merge(analyzeQrInternal(link.url), { minSeverity: 'low' });

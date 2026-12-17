@@ -60,21 +60,37 @@ function domainOf(url: string | undefined): string | undefined {
   return info.domain ?? info.host;
 }
 
-/** Search, redirect and click-through paths: a page there is not "the maker's own download page". */
-const NOT_A_DOWNLOAD_PAGE = /^\/(?:search|url|aclk|imgres|link|redirect|out|r)(?:\/|$|\?)/i;
-
-/** A page on the software maker's own site that is not a search, redirect or user-content page. */
-function isMakerPage(u: string | undefined, domains: readonly string[]): boolean {
-  if (typeof u !== 'string' || u.length === 0) return false;
+/** Host (lower case, no trailing dot) and path of an http(s) address. */
+function hostPath(u: string | undefined): { host: string; path: string } | undefined {
+  if (typeof u !== 'string' || u.length === 0) return undefined;
   const p = parseUrlLoose(u);
-  if (!p || (p.scheme !== 'https' && p.scheme !== 'http') || !p.url.hostname) return false;
-  const d = domainOf(u);
-  if (d === undefined || !domains.includes(d)) return false;
-  if (platformOf(p.url.hostname, p.url.pathname)) return false;
-  // A bare origin ("https://www.google.com/") is what browsers send as a cross-site referrer: it says nothing about
-  // which page started the download.
-  if (p.url.pathname.length <= 1) return false;
-  return !NOT_A_DOWNLOAD_PAGE.test(p.url.pathname);
+  if (!p || (p.scheme !== 'https' && p.scheme !== 'http') || !p.url.hostname) return undefined;
+  return { host: p.url.hostname.toLowerCase().replace(/\.$/, ''), path: p.url.pathname };
+}
+
+/** The address is the maker's listed download page (exact host, path prefix). */
+function isListedPage(u: string | undefined, pages: readonly string[] | undefined): boolean {
+  if (!pages) return false;
+  const hp = hostPath(u);
+  if (!hp) return false;
+  const here = `${hp.host}${hp.path}`.toLowerCase();
+  return pages.some((p) => here.startsWith(p));
+}
+
+/** The address is on GitHub (github.com or raw.githubusercontent.com) under one of the maker's repositories. */
+function isInRepo(u: string | undefined, repos: readonly string[] | undefined): boolean {
+  if (!repos) return false;
+  const hp = hostPath(u);
+  if (!hp || !['github.com', 'www.github.com', 'raw.githubusercontent.com'].includes(hp.host)) return false;
+  const [owner, repo] = hp.path.split('/').filter(Boolean);
+  if (!owner || !repo) return false;
+  return repos.includes(`${owner}/${repo}`.toLowerCase());
+}
+
+/** GitHub's release-asset hosts: the file address names no repository, so the page that started it must. */
+function isGithubAsset(u: string | undefined): boolean {
+  const hp = hostPath(u);
+  return hp !== undefined && /(?:^|\.)githubusercontent\.com$/.test(hp.host) && hp.host !== 'raw.githubusercontent.com';
 }
 
 function isAdClick(url: string | undefined): boolean {
@@ -170,16 +186,20 @@ function analyzeDownloadInternal(input: unknown, ctxIn: unknown): Verdict {
   if (webLure !== undefined && !b.has('download.web-page-lure')) b.add('download.web-page-lure', { params: { ext, word: webLure } });
 
   if (runnable) {
-    // 0.1.36: "official" comes from the final download address, or from the maker's own download page: a page on
-    // the maker's site with a real path that is not a search, redirect or user-content page (mirrors such as
-    // VideoLAN's hand the file to other servers). Before, any address on the maker's registrable domain counted,
-    // so a google.com search or redirect page, a bare-origin referrer or an attacker's own sites.google.com page
-    // made a fake installer from any host "official".
+    // 0.1.37: "official" comes from the final download address: a listed domain, or a file under the maker's own
+    // GitHub repository. The page or referrer can vouch only in two listed cases: the maker's exact download page
+    // that hands the file to mirrors (VideoLAN), and a GitHub asset download started from the maker's repository
+    // page. Any other page on the maker's domain (search, redirect, forum, AMP, translate proxy, groups, an
+    // attacker's own GitHub repository) never makes a foreign file official. 0.1.35 trusted any page on the
+    // maker's domain; 0.1.36 used a list of paths that are not download pages, which the round-5 review bypassed.
     const fileDomain = domainOf(url);
     for (const sw of SOFTWARE) {
       if (!sw.re.test(name)) continue;
-      const byFile = fileDomain !== undefined && sw.domains.includes(fileDomain);
-      const byPage = !byFile && [ctx.pageUrl, ctx.referrer].some((u) => isMakerPage(u, sw.domains));
+      const byFile = (fileDomain !== undefined && sw.domains.includes(fileDomain)) || isInRepo(url, sw.repos);
+      const pages = [ctx.pageUrl, ctx.referrer];
+      const byPage =
+        !byFile &&
+        (pages.some((u) => isListedPage(u, sw.pages)) || (isGithubAsset(url) && pages.some((u) => isInRepo(u, sw.repos))));
       if (!byFile && !byPage) {
         b.add('download.brand-mismatch', { params: { software: sw.name, ...(fileDomain ? { domain: fileDomain } : {}), domainText: fileDomain ?? 'an unknown site' } });
       } else if (category === 'executable' && !bidi && !b.has('download.double-extension')) {

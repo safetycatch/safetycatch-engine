@@ -4,6 +4,7 @@
 // `node scripts/check-docs.ts` (run in CI): documentation rules that can be checked mechanically.
 // - AGENTS.md exists (permanent rules for coding agents).
 // - The package version has a CHANGELOG heading and a BENCHMARKS.md heading.
+// - README.md's "**Status:**" line names the package version (0.1.37).
 // - SECURITY.md's supported-versions table names the current major.minor line.
 // - Relative links in the repository's Markdown files point to files that exist inside the repository
 //   (this repository is published on its own, so `../` links that leave it are broken on GitHub).
@@ -27,6 +28,10 @@ if (!new RegExp(`^## \\[${version.replace(/\./g, '\\.')}\\]`, 'm').test(read('CH
 if (!new RegExp(`^## ${version.replace(/\./g, '\\.')} `, 'm').test(read('BENCHMARKS.md'))) {
   problems.push(`BENCHMARKS.md has no "## ${version} (...)" heading (run the benchmark protocol for every release)`);
 }
+
+const status = /\*\*Status:\*\*\s*v?(\d+\.\d+\.\d+)/.exec(read('README.md'));
+if (!status) problems.push('README.md has no "**Status:** x.y.z" line');
+else if (status[1] !== version) problems.push(`README.md Status says ${status[1]}, package.json says ${version}`);
 
 const security = read('SECURITY.md');
 const supported = security.slice(security.indexOf('## Supported versions'));

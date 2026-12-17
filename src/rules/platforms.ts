@@ -125,6 +125,37 @@ export const PLATFORMS: readonly Platform[] = [
 ];
 
 /** URL shorteners that hide the real destination. Brand-run shorteners (aka.ms, a.co, youtu.be) are not listed. */
+/**
+ * Pages anyone can publish on a well-known company's own host that are not in {@link PLATFORMS} (forums,
+ * groups, posts, proxies). Used where "this is the company's own site" would otherwise silence a warning:
+ * the code-relay page check (0.1.37, round-5 review). Hosts match exactly (after lower-casing and removing a
+ * trailing dot) unless `suffix` is set. `paths`: user content only under these prefixes; `contains`: only
+ * when the path contains one of these; `except`: the company's own pages on that host (sign-in, device pages).
+ */
+export interface BrandUserContent {
+  readonly hosts: readonly string[];
+  readonly suffix?: boolean;
+  readonly paths?: readonly string[];
+  readonly contains?: readonly string[];
+  readonly except?: readonly string[];
+}
+
+export const BRAND_USER_CONTENT: readonly BrandUserContent[] = [
+  { hosts: ['groups.google.com'] },
+  { hosts: ['translate.google.com', 'translate.goog'], suffix: true },
+  { hosts: ['google.com', 'www.google.com'], paths: ['/amp/'] },
+  { hosts: ['support.google.com'], contains: ['/thread/'] },
+  { hosts: ['answers.microsoft.com', 'techcommunity.microsoft.com'] },
+  { hosts: ['learn.microsoft.com'], contains: ['/answers/'] },
+  { hosts: ['github.com', 'www.github.com'], except: ['/login', '/sessions', '/settings', '/session'] },
+  { hosts: ['t.me', 'telegram.me'] },
+  { hosts: ['facebook.com', 'www.facebook.com', 'm.facebook.com'], except: ['/login', '/checkpoint', '/device', '/recover', '/settings', '/security', '/two_step_verification'] },
+  { hosts: ['linkedin.com', 'www.linkedin.com'], paths: ['/pulse/', '/posts/', '/feed/update/'] },
+  { hosts: ['x.com', 'twitter.com', 'www.x.com', 'www.twitter.com'], contains: ['/status/'] },
+  { hosts: ['youtube.com', 'www.youtube.com', 'm.youtube.com'], paths: ['/watch', '/@', '/channel/', '/c/', '/shorts/', '/playlist'] },
+  { hosts: ['instagram.com', 'www.instagram.com'], except: ['/accounts/'] },
+];
+
 export const SHORTENERS: readonly string[] = [
   'bit.ly', 'bitly.com', 'tinyurl.com', 'ow.ly', 'is.gd', 'buff.ly', 'rebrand.ly', 'cutt.ly', 't.ly', 'rb.gy', 's.id',
   'shorturl.at', 'tiny.cc', 'bit.do', 'v.gd', 'qrco.de', 'shorte.st', 'adf.ly', 'bl.ink', 'short.io', 'soo.gd', 'x.gd',

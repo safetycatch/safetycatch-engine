@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { ACTION_WORDS, BRANDS, type Brand } from '../rules/brands.ts';
-import { PLATFORMS, type Platform } from '../rules/platforms.ts';
+import { BRAND_USER_CONTENT, PLATFORMS, type Platform } from '../rules/platforms.ts';
 import { hostMatches, type HostInfo } from './domain.ts';
 import { TextIndex } from './prefilter.ts';
 
@@ -164,7 +164,8 @@ export function brandInLabel(label: string): LabelBrandHit | undefined {
 
 /** Platform (user-content host) a URL is on, if any. */
 export function platformOf(host: string, path: string): Platform | undefined {
-  const h = host.toLowerCase();
+  // 0.1.37: a trailing dot ("sites.google.com.") names the same host; without this it hid the platform.
+  const h = host.toLowerCase().replace(/\.$/, '');
   // Candidates are the platforms listing the host itself or one of its parent domains
   // (exactly the hosts `hostMatches` accepts); table order decides between them. Only
   // the last few labels can match a listed host, so long hosts cost no more than short ones.
@@ -187,6 +188,23 @@ export function platformOf(host: string, path: string): Platform | undefined {
     return platform;
   }
   return undefined;
+}
+
+/**
+ * The page is user content on a well-known company's own host (a forum thread, a group, a post, a translation
+ * proxy): a page anyone can publish, though not on a listed hosting platform. See BRAND_USER_CONTENT.
+ */
+export function isBrandUserContent(host: string, path: string): boolean {
+  const h = host.toLowerCase().replace(/\.$/, '');
+  const p = path.toLowerCase();
+  for (const e of BRAND_USER_CONTENT) {
+    if (!e.hosts.some((x) => h === x || (e.suffix === true && h.endsWith(`.${x}`)))) continue;
+    if (e.except?.some((x) => p === x || p.startsWith(`${x}/`) || p.startsWith(`${x}?`))) continue;
+    if (e.paths && !e.paths.some((x) => p.startsWith(x))) continue;
+    if (e.contains && !e.contains.some((x) => p.includes(x))) continue;
+    return true;
+  }
+  return false;
 }
 
 /** Host suffix → indexes into PLATFORMS of the platforms that list it. */

@@ -60,20 +60,37 @@ export const LURE_NAME_RE: RegExp =
 export const CRACK_NAME_RE: RegExp =
   /(?:crack(?:ed)?|keygen|key[_ -]?generator|patch(?:er)?\b|activator|kms[_ -]?pico|loader|cheat|hack(?:ed)?|aimbot|wallhack|injector|mod[_ -]?menu|unlocker|serial|license[_ -]?key|full[_ -]?version|free[_ -]?download|premium[_ -]?unlocked|nulled|warez|torrent)/i;
 
-/** Popular software and where it is officially distributed (registrable domains). */
-export const SOFTWARE: ReadonlyArray<{ readonly name: string; readonly re: RegExp; readonly domains: readonly string[] }> = [
+/**
+ * Popular software and where it is officially distributed.
+ * - `domains`: registrable domains whose files count as official.
+ * - `repos`: the maker's own GitHub repositories ("owner/repo"). Since 0.1.37 github.com and
+ *   githubusercontent.com are no longer listed as domains: anyone can publish a release there, so only a file
+ *   under the maker's repository (or a GitHub asset download started from that repository's page) is official.
+ * - `pages`: the maker's own download pages ("host/path-prefix") that hand the file to third-party mirrors.
+ *   Only an exact host and path prefix vouches for a file on another host; a page elsewhere on the maker's domain
+ *   (search, forums, redirects, user content) never does (0.1.37, round-5 review).
+ */
+export interface Software {
+  readonly name: string;
+  readonly re: RegExp;
+  readonly domains: readonly string[];
+  readonly repos?: readonly string[];
+  readonly pages?: readonly string[];
+}
+
+export const SOFTWARE: ReadonlyArray<Software> = [
   { name: 'Google Chrome', re: /\b(?:google[_ -]?)?chrome(?:[_ -]?setup|[_ -]?installer|standalone)|\bchromesetup/i, domains: ['google.com', 'gstatic.com', 'googleapis.com', 'gvt1.com'] },
-  { name: 'Zoom', re: /\bzoom(?:installer|[_ -]?setup|[_ -]?client|\.(?:exe|msi|pkg|dmg))/i, domains: ['zoom.us', 'zoom.com', 'zoomgov.com'] },
+  { name: 'Zoom', re: /\bzoom(?:installer|[_ -]?setup|[_ -]?client|\.(?:exe|msi|pkg|dmg))/i, domains: ['zoom.us', 'zoom.com', 'zoomgov.com'], pages: ['zoom.us/download', 'www.zoom.us/download', 'www.zoom.com/en/download', 'zoom.com/download'] },
   { name: 'Microsoft Teams', re: /\bms[_ -]?teams|\bteams[_ -]?(?:setup|installer)|\bteamssetup/i, domains: ['microsoft.com', 'office.net', 'live.com', 'office.com'] },
   { name: 'AnyDesk', re: /\banydesk/i, domains: ['anydesk.com'] },
   { name: 'TeamViewer', re: /\bteamviewer/i, domains: ['teamviewer.com'] },
-  { name: 'Notepad++', re: /\bnotepad(?:\+\+|plusplus|pp)\b|\bnpp\.\d/i, domains: ['notepad-plus-plus.org', 'github.com', 'githubusercontent.com'] },
-  { name: '7-Zip', re: /\b7-?zip|\b7z\d{3,4}/i, domains: ['7-zip.org', 'github.com', 'githubusercontent.com', 'sourceforge.net'] },
-  { name: 'VLC', re: /\bvlc[_ -]?(?:\d|media|player|setup)/i, domains: ['videolan.org'] },
+  { name: 'Notepad++', re: /\bnotepad(?:\+\+|plusplus|pp)\b|\bnpp\.\d/i, domains: ['notepad-plus-plus.org'], repos: ['notepad-plus-plus/notepad-plus-plus'] },
+  { name: '7-Zip', re: /\b7-?zip|\b7z\d{3,4}/i, domains: ['7-zip.org', 'sourceforge.net'], repos: ['ip7z/7zip'] },
+  { name: 'VLC', re: /\bvlc[_ -]?(?:\d|media|player|setup)/i, domains: ['videolan.org'], pages: ['www.videolan.org/vlc/'] },
   { name: 'WinRAR', re: /\bwinrar/i, domains: ['win-rar.com', 'rarlab.com'] },
-  { name: 'OBS Studio', re: /\bobs[_ -]?studio/i, domains: ['obsproject.com', 'github.com', 'githubusercontent.com'] },
+  { name: 'OBS Studio', re: /\bobs[_ -]?studio/i, domains: ['obsproject.com'], repos: ['obsproject/obs-studio'] },
   { name: 'Discord', re: /\bdiscord[_ -]?setup|\bdiscordsetup/i, domains: ['discord.com', 'discordapp.net', 'discordapp.com'] },
-  { name: 'Telegram Desktop', re: /\btelegram[_ -]?(?:desktop|setup)|\btsetup/i, domains: ['telegram.org', 'github.com', 'githubusercontent.com'] },
+  { name: 'Telegram Desktop', re: /\btelegram[_ -]?(?:desktop|setup)|\btsetup/i, domains: ['telegram.org'], repos: ['telegramdesktop/tdesktop'] },
   { name: 'WhatsApp Desktop', re: /\bwhatsapp[_ -]?(?:setup|desktop|installer)/i, domains: ['whatsapp.com', 'whatsapp.net', 'microsoft.com'] },
   { name: 'Slack', re: /\bslack[_ -]?setup|\bslacksetup/i, domains: ['slack.com', 'slack-edge.com'] },
   { name: 'Firefox', re: /\bfirefox[_ -]?(?:setup|installer)/i, domains: ['mozilla.org', 'mozilla.net'] },
@@ -81,19 +98,19 @@ export const SOFTWARE: ReadonlyArray<{ readonly name: string; readonly re: RegEx
   { name: 'Steam', re: /\bsteam[_ -]?setup|\bsteamsetup/i, domains: ['steampowered.com', 'steamstatic.com'] },
   { name: 'Python', re: /\bpython-\d\.\d/i, domains: ['python.org'] },
   { name: 'Node.js', re: /\bnode-v\d/i, domains: ['nodejs.org'] },
-  { name: 'Git', re: /\bgit-\d[\d.]*-(?:64|32)-bit/i, domains: ['git-scm.com', 'github.com', 'githubusercontent.com'] },
+  { name: 'Git', re: /\bgit-\d[\d.]*-(?:64|32)-bit/i, domains: ['git-scm.com'], repos: ['git-for-windows/git'] },
   { name: 'Visual Studio Code', re: /\bvscode|\bvisual[_ -]?studio[_ -]?code|\bvscodeusersetup/i, domains: ['visualstudio.com', 'microsoft.com', 'vscode-cdn.net'] },
   { name: 'Cursor', re: /\bcursor[_ -]?(?:setup|installer|\d)/i, domains: ['cursor.com', 'cursor.sh', 'todesktop.com'] },
   { name: 'ChatGPT', re: /\bchatgpt[_ -]?(?:setup|installer|desktop|app)/i, domains: ['openai.com', 'chatgpt.com', 'oaistatic.com', 'microsoft.com'] },
   { name: 'Claude', re: /\bclaude[_ -]?(?:setup|installer|desktop)/i, domains: ['claude.ai', 'anthropic.com', 'claude.com'] },
-  { name: 'Ollama', re: /\bollama[_ -]?setup|\bollamasetup/i, domains: ['ollama.com', 'github.com', 'githubusercontent.com'] },
+  { name: 'Ollama', re: /\bollama[_ -]?setup|\bollamasetup/i, domains: ['ollama.com'], repos: ['ollama/ollama'] },
   { name: 'LM Studio', re: /\blm[_ -]?studio/i, domains: ['lmstudio.ai'] },
-  { name: 'Audacity', re: /\baudacity/i, domains: ['audacityteam.org', 'github.com', 'githubusercontent.com', 'muse-cdn.com'] },
+  { name: 'Audacity', re: /\baudacity/i, domains: ['audacityteam.org', 'muse-cdn.com'], repos: ['audacity/audacity'] },
   { name: 'GIMP', re: /\bgimp-\d/i, domains: ['gimp.org'] },
   { name: 'Blender', re: /\bblender-\d/i, domains: ['blender.org'] },
   { name: 'Malwarebytes', re: /\bmalwarebytes|\bmbsetup/i, domains: ['malwarebytes.com'] },
   { name: 'KeePass', re: /\bkeepass/i, domains: ['keepass.info', 'sourceforge.net'] },
-  { name: 'Bitwarden', re: /\bbitwarden/i, domains: ['bitwarden.com', 'github.com', 'githubusercontent.com'] },
+  { name: 'Bitwarden', re: /\bbitwarden/i, domains: ['bitwarden.com'], repos: ['bitwarden/clients'] },
   { name: 'Signal Desktop', re: /\bsignal[_ -]?(?:desktop|setup)/i, domains: ['signal.org'] },
   { name: 'Ledger Live', re: /\bledger[_ -]?live/i, domains: ['ledger.com'] },
   { name: 'MetaMask', re: /\bmetamask/i, domains: ['metamask.io'] },
@@ -103,14 +120,14 @@ export const SOFTWARE: ReadonlyArray<{ readonly name: string; readonly re: RegEx
   { name: 'WinSCP', re: /\bwinscp/i, domains: ['winscp.net'] },
   { name: 'FileZilla', re: /\bfilezilla/i, domains: ['filezilla-project.org'] },
   { name: 'Advanced IP Scanner', re: /\badvanced[_ -]?ip[_ -]?scanner/i, domains: ['advanced-ip-scanner.com'] },
-  { name: 'Rufus', re: /\brufus-\d/i, domains: ['rufus.ie', 'github.com', 'githubusercontent.com'] },
+  { name: 'Rufus', re: /\brufus-\d/i, domains: ['rufus.ie'], repos: ['pbatard/rufus'] },
   { name: 'CCleaner', re: /\bccleaner|\bccsetup/i, domains: ['ccleaner.com'] },
   { name: 'Spotify', re: /\bspotify[_ -]?setup|\bspotifysetup/i, domains: ['spotify.com', 'scdn.co', 'spotifycdn.com'] },
   { name: 'Roblox', re: /\broblox[_ -]?player|\brobloxplayer/i, domains: ['roblox.com', 'rbxcdn.com'] },
   { name: 'Epic Games Launcher', re: /\bepic[_ -]?games[_ -]?launcher|\bepicinstaller/i, domains: ['epicgames.com', 'unrealengine.com'] },
   { name: 'Minecraft', re: /\bminecraft[_ -]?(?:installer|launcher|setup)/i, domains: ['minecraft.net', 'mojang.com', 'microsoft.com', 'xbox.com'] },
   { name: 'Notion', re: /\bnotion[_ -]?setup|\bnotion\s?\d/i, domains: ['notion.so', 'notion.com', 'notion-static.com'] },
-  { name: 'Obsidian', re: /\bobsidian[_ -]?\d|\bobsidian[_ -]?setup/i, domains: ['obsidian.md', 'github.com', 'githubusercontent.com'] },
+  { name: 'Obsidian', re: /\bobsidian[_ -]?\d|\bobsidian[_ -]?setup/i, domains: ['obsidian.md'], repos: ['obsidianmd/obsidian-releases'] },
   { name: 'CapCut', re: /\bcapcut/i, domains: ['capcut.com', 'bytedance.com'] },
   { name: 'Kling AI', re: /\bkling[_ -]?ai/i, domains: ['klingai.com', 'kuaishou.com'] },
   { name: 'Luma Dream Machine', re: /\bluma[_ -]?(?:ai|dream)|\bdream[_ -]?machine/i, domains: ['lumalabs.ai'] },

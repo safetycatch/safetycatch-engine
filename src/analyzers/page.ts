@@ -1,7 +1,7 @@
 // Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 
-import { isKnownBrandHost, platformOf } from '../core/brand-match.ts';
+import { isKnownBrandHost, isBrandUserContent, platformOf } from '../core/brand-match.ts';
 import { hostInfo } from '../core/domain.ts';
 import { levelRank } from '../core/levels.ts';
 import { capInput, firstMatch, normalizeForMatch } from '../core/text.ts';
@@ -16,11 +16,13 @@ import { analyzeCommandInternal } from './command.ts';
 const INSTRUCTION_TAGS = ['run-dialog', 'win-x', 'terminal', 'file-explorer', 'download-run', 'bypass-warning'];
 /** Tags of the silent code-relay context rules (cleared on a company's own site). */
 const CODE_RELAY_SIGNALS = ['link-steps', 'view-gate', 'phone-entry', 'fee-story', 'otp-ask', 'card-form', 'toll-story'];
-/** At most this many command-looking lines, and this many characters, go to the command analyzer. */
+/** One call to the command analyzer gets at most this many command-looking lines and characters (a chunk). */
 const MAX_COMMAND_LINES = 200;
 const COMMAND_CHARS = 24_000;
-/** A command-looking line with an address, a pipe, an encoded or hidden part, or text run as code goes first. */
+/** A command-looking line with an address, a pipe, an encoded or hidden part, or text run as code. */
 const SUSPICIOUS_LINE = /https?:|\/\/|\||\biex\b|invoke-expression|-e(?:nc(?:odedcommand)?)?\s|frombase64|\\\\[a-z0-9]|mshta|-decode|\$\(/i;
+/** A line that runs something it fetched or decoded: piped into a shell or iex, encoded, mshta, a decode step. */
+const DANGER_LINE = /\|\s*(?:sudo\s+)?(?:ba|z|da|k)?sh\b|\|\s*(?:iex|invoke-expression)\b|\biex\b|invoke-expression|-e(?:nc(?:odedcommand)?)?\s+[a-z0-9+/=]{16}|frombase64|mshta|-decode|\$\((?:curl|wget)/i;
 
 /**
  * Analyse the visible text of a page for "paste and run" instructions
@@ -54,7 +56,7 @@ function analyzePageInternal(input: unknown, ctx: PageContext): Verdict {
     if (end < 0) end = raw.length;
     const cut = end < raw.length && end > start && raw.charCodeAt(end - 1) === 0x0d ? end - 1 : end;
     const len = cut - start;
-    if (len > 0 && len <= 4000) {
+    if (len > 0) {
       const line = raw.slice(start, cut);
       if (COMMAND_LINE_HINT.test(line)) {
         hinted.push(line);
@@ -63,21 +65,39 @@ function analyzePageInternal(input: unknown, ctx: PageContext): Verdict {
     }
     start = end + 1;
   }
-  let lines = hinted;
-  if (hinted.length > MAX_COMMAND_LINES || total > COMMAND_CHARS) {
-    const order = [...hinted.filter((l) => SUSPICIOUS_LINE.test(l)), ...hinted.filter((l) => !SUSPICIOUS_LINE.test(l))];
-    lines = [];
-    let budget = COMMAND_CHARS;
-    for (const line of order) {
-      if (lines.length >= MAX_COMMAND_LINES) break;
-      if (line.length + 1 > budget) continue;
-      lines.push(line);
-      budget -= line.length + 1;
+  // 0.1.37 (round-5 review): over one chunk, EVERY hint line is still analysed, in chunks, so filler lines that look
+  // suspicious ("curl https://docs... | less") cannot push the real line out. Lines that run what they fetch or
+  // decode go first, then lines with an address or pipe, then the rest; the worst chunk wins and a critical chunk
+  // stops early. The page text is already capped (100,000 characters), which bounds the work. Lines over 4,000
+  // characters are no longer dropped (padding a command line used to hide it).
+  const chunks: string[][] = [];
+  if (hinted.length <= MAX_COMMAND_LINES && total <= COMMAND_CHARS) {
+    if (hinted.length > 0) chunks.push(hinted);
+  } else {
+    const danger = hinted.filter((l) => DANGER_LINE.test(l));
+    const suspicious = hinted.filter((l) => !DANGER_LINE.test(l) && SUSPICIOUS_LINE.test(l));
+    const rest = hinted.filter((l) => !DANGER_LINE.test(l) && !SUSPICIOUS_LINE.test(l));
+    let current: string[] = [];
+    let size = 0;
+    for (const line of [...danger, ...suspicious, ...rest]) {
+      if (current.length > 0 && (current.length >= MAX_COMMAND_LINES || size + line.length + 1 > COMMAND_CHARS)) {
+        chunks.push(current);
+        current = [];
+        size = 0;
+      }
+      current.push(line);
+      size += line.length + 1;
     }
-    b.meta['commandLinesSkipped'] = hinted.length - lines.length;
+    if (current.length > 0) chunks.push(current);
+    b.meta['commandChunks'] = chunks.length;
   }
-  if (lines.length > 0) {
-    const cmd = analyzeCommandInternal(lines.join('\n'), 0);
+  let cmd: Verdict | undefined;
+  for (const chunk of chunks) {
+    const v = analyzeCommandInternal(chunk.join('\n'), 0);
+    if (!cmd || levelRank(v.level) > levelRank(cmd.level) || (v.level === cmd.level && v.score > cmd.score)) cmd = v;
+    if (cmd.level === 'critical') break;
+  }
+  if (cmd) {
     if (levelRank(cmd.level) >= levelRank('medium')) {
       const top = cmd.findings[0];
       const severity: RiskLevel = cmd.level === 'critical' ? 'critical' : cmd.level === 'high' ? 'high' : 'medium';
@@ -94,7 +114,9 @@ function analyzePageInternal(input: unknown, ctx: PageContext): Verdict {
     // 3-D Secure page): code-relay findings are only about other sites.
     // 0.1.36: not on pages anyone can publish under a brand's domain (sites.google.com, Google Forms, SharePoint,
     // shared AI chats): those are the scammer's page, not the company's.
-    if (parsed && !platform && isKnownBrandHost(hostInfo(parsed.url.hostname))) {
+    // 0.1.37: also not on forum threads, groups, posts and proxies on a brand's own host (BRAND_USER_CONTENT), and
+    // a trailing dot no longer hides the platform.
+    if (parsed && !platform && !isBrandUserContent(parsed.url.hostname, parsed.url.pathname) && isKnownBrandHost(hostInfo(parsed.url.hostname))) {
       b.remove((f) => f.ruleId.startsWith('page.code-relay.'));
       for (const tag of CODE_RELAY_SIGNALS) b.clearTag(tag);
     }
