@@ -7,7 +7,7 @@ import { tableClauses } from '../rules/prefilter-table.ts';
 import { asLangPattern, ignoresCase, type LangPattern, literalsOf, type RuleDef } from '../rules/types.ts';
 import { type Clauses, LONG_TEXT, mayMatchAll, TextIndex } from './prefilter.ts';
 import type { AnalyzerName, Finding, RiskLevel, Verdict } from '../types.ts';
-import { combineWeights, DEFAULT_WEIGHTS, levelFromScore, levelRank, maxLevel } from './levels.ts';
+import { combineWeights, DEFAULT_WEIGHTS, levelFromScore, levelRank, maxLevel, WEIGHT_BANDS } from './levels.ts';
 import { firstMatch, globalize, mapSpan, type Normalized, safeEvidence } from './text.ts';
 
 /** Maximum findings returned in one verdict (most severe first). */
@@ -320,7 +320,9 @@ export class VerdictBuilder {
     let level = maxLevel(levelFromScore(score), floor);
     if (this.levelCap && levelRank(level) > levelRank(this.levelCap)) {
       level = this.levelCap;
-      score = Math.min(score, 54);
+      // 0.1.36: the score stays inside the capped level's band (it was always clamped to 54, the top of medium,
+      // so a page capped at high reported a medium-band score).
+      score = Math.min(score, WEIGHT_BANDS[this.levelCap][1]);
       for (const it of this.items) if (levelRank(it.finding.severity) > levelRank(this.levelCap)) it.finding.severity = this.levelCap;
     }
     if (this.incomplete && level === 'safe') level = 'low';

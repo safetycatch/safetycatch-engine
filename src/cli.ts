@@ -17,10 +17,10 @@ import {
   levelLabel,
   localize,
   type MessageChannel,
-  type RiskLevel,
   scanSecrets,
   type Verdict,
 } from './index.ts';
+import { exitCodeFor } from './cli-exit.ts';
 
 const USAGE = `safetycatch ${ENGINE_VERSION} - check a link, command, page, sign-in flow, QR code, paste, download or message.
 
@@ -29,7 +29,7 @@ Usage:
   echo "<input>" | safetycatch <check> [options]
 
 Checks:
-  url        a link                       (--title, --page-text, --password-field, --referrer)
+  url        a link                       (--title, --page-text, --password-field)
   cmd        text about to be pasted into a terminal or the Run box
   page       visible page text            (--page-url)
   auth       a sign-in / consent URL      (--referrer)
@@ -45,10 +45,10 @@ Options:
   -v, --version      show the engine version
 
 Input is the remaining arguments, or standard input when omitted or "-".
-Exit codes: 0 safe/low, 1 medium, 2 high/critical, 64 usage error, 70 internal error.
+Exit codes: 0 safe/low, 1 medium, 2 high/critical, 3 could not finish checking (safe/low
+but incomplete), 64 usage error, 70 internal error.
 `;
 
-const EXIT: Readonly<Record<RiskLevel, number>> = { safe: 0, low: 0, medium: 1, high: 2, critical: 2 };
 const CHANNELS: readonly string[] = ['sms', 'whatsapp', 'telegram', 'email', 'social', 'other'];
 const MAX_STDIN = 1024 * 1024;
 
@@ -171,7 +171,7 @@ async function main(argv: string[]): Promise<number> {
   }
   const out = locale === 'en' ? verdict : { ...localize(verdict, locale), ...(verdict.redacted !== undefined ? { redacted: verdict.redacted } : {}) };
   process.stdout.write(values.json ? `${JSON.stringify(out, null, 2)}\n` : `${render(out, locale)}\n`);
-  return EXIT[out.level] ?? 2;
+  return exitCodeFor(out);
 }
 
 main(process.argv.slice(2)).then(

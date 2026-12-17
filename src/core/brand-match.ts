@@ -199,16 +199,27 @@ const PLATFORM_INDEX: ReadonlyMap<string, readonly number[]> = (() => {
 })();
 const PLATFORM_MAX_LABELS = Math.max(...PLATFORMS.flatMap((p) => p.hosts.map((s) => s.split('.').length)));
 
+/** Product names a brand is also known by (kept in one place; 0.1.36 F15). */
+const BRAND_ALIASES: Readonly<Record<string, readonly string[]>> = { microsoft: ['outlook', 'office 365', 'microsoft 365'] };
+
+/**
+ * The lower-case names of a brand: its name, keywords, aliases and, when asked, its tokens
+ * (`'all'`, or `'min3'` for tokens of three characters or more). Order: name, keywords, tokens, aliases.
+ */
+export function brandNameTerms(brand: Brand, tokens: 'none' | 'all' | 'min3' = 'none'): string[] {
+  const toks = tokens === 'none' ? [] : (brand.tokens ?? []).filter((x) => tokens === 'all' || x.length >= 3);
+  return [brand.name.toLowerCase(), ...brand.keywords, ...toks, ...(BRAND_ALIASES[brand.id] ?? [])];
+}
+
 const TERM_CACHE = new Map<string, RegExp>();
 function termRegex(brand: Brand, includeTokens: boolean): RegExp {
   const key = `${brand.id}:${includeTokens}`;
   let re = TERM_CACHE.get(key);
   if (!re) {
-    const terms = [brand.name.toLowerCase(), ...brand.keywords, ...(includeTokens ? (brand.tokens ?? []) : [])]
+    const terms = brandNameTerms(brand, includeTokens ? 'all' : 'none')
       .flatMap((t) => [t, t.replace(/\s+/g, '')])
       .filter((t, i, all) => t.length >= 2 && all.indexOf(t) === i)
       .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\ /g, ' ?'));
-    if (brand.id === 'microsoft') terms.push('outlook', 'office ?365', 'microsoft ?365');
     re = new RegExp(`(?:^|[^a-z0-9])(?:${terms.join('|')})(?![a-z0-9])`, 'i');
     TERM_CACHE.set(key, re);
   }
@@ -224,9 +235,7 @@ export function brandsInTitle(title: string): Brand[] {
 
 /** The names a brand claim must contain (every alternative of the claim pattern includes one). */
 function claimTerms(b: Brand): string[] {
-  const terms = [b.name.toLowerCase(), ...b.keywords, ...(b.tokens ?? []).filter((x) => x.length >= 3)];
-  if (b.id === 'microsoft') terms.push('outlook', 'office 365', 'microsoft 365');
-  return terms;
+  return brandNameTerms(b, 'min3');
 }
 
 // Pre-filter for the claim patterns: ASCII terms checked with `includes` on the
@@ -274,7 +283,6 @@ export function brandsClaimedInText(text: string, strict = false): Brand[] {
   });
 }
 
-/** True when the host is an official domain of any known brand. */
 /**
  * 0.1.29: name endings that only public bodies can register (the registry checks the applicant). A link to one
  * of them is not "a link to an unrecognised site", whatever the message says. Look-alikes such as
@@ -288,6 +296,7 @@ export function isGovernmentHost(info: HostInfo): boolean {
   return GOVERNMENT_SUFFIXES.some((s) => info.host.endsWith(`.${s}`));
 }
 
+/** True when the host is an official domain of any known brand. */
 export function isKnownBrandHost(info: HostInfo): boolean {
   return officialBrandOf(info) !== undefined;
 }

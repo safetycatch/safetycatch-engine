@@ -15,6 +15,8 @@ import { analyzeUrlInternal } from './url.ts';
 /** Maximum nesting when decoding payloads inside payloads. */
 const MAX_DEPTH = 2;
 const MAX_PAYLOADS = 5;
+/** Addresses in one command that are looked at (one more is extracted to notice that there are more). */
+const MAX_URLS = 10;
 
 const ENCODED_FLAG_RE =
   /(?:^|[\s"'])[-/\u2013\u2014\u2015](?:e|ec|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)\s{1,5}["']?([A-Za-z0-9+/]{4,}={0,2})/gi;
@@ -584,11 +586,17 @@ export function analyzeCommandInternal(input: unknown, depth: number): Verdict {
   UNC_HOST_RE.lastIndex = 0;
 
   // 4. URLs: official installers, paste sites, and risky destinations.
-  const found = extractUrls(view, 10);
+  // 0.1.36: one address more than is checked is extracted. When there are more, the command is never "all known
+  // installers": ten listed installer addresses used to push a foreign download out of view and clear every
+  // download-and-run finding.
+  const extracted = extractUrls(view, MAX_URLS + 1);
+  const urlsOverflow = extracted.length > MAX_URLS;
+  if (urlsOverflow) b.meta['urlsSkipped'] = true;
+  const found = extracted.slice(0, MAX_URLS);
   const urls = found.map((u) => u.url);
   const literal = found.map((f) => isLiteralDownloadArg(view, f));
   const installers = found.map((f, i) => (literal[i] ? knownInstallerFor(f.url) : undefined));
-  const allKnown = urls.length > 0 && installers.every((n) => n !== undefined);
+  const allKnown = urls.length > 0 && !urlsOverflow && installers.every((n) => n !== undefined);
   b.meta['urls'] = urls.map((u) => safeEvidence(u, 200));
   let urlChecks = 0;
   // Download-and-run in any form: piped into a shell, or fetched and then started.
@@ -628,7 +636,7 @@ export function analyzeCommandInternal(input: unknown, depth: number): Verdict {
   } else if (depth === 0 && !DANGER_TAGS.some((t) => b.hasTag(t)) && b.findings.some((f) => !f.ruleId.startsWith('url.')) && b.findings.every((f) => INSTALLER_RULE_IDS.has(f.ruleId))) {
     // 0.1.14: an installer that is not on the list. Without this, every honest
     // `curl … | sh` from a project the list does not know was rated like an attack.
-    const host = literal.every(Boolean) ? unlistedInstallerHost(view, urls) : undefined;
+    const host = literal.every(Boolean) && !urlsOverflow ? unlistedInstallerHost(view, urls) : undefined;
     if (host !== undefined) {
       b.remove(() => true);
       b.clearTag('download');

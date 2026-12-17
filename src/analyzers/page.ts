@@ -16,7 +16,11 @@ import { analyzeCommandInternal } from './command.ts';
 const INSTRUCTION_TAGS = ['run-dialog', 'win-x', 'terminal', 'file-explorer', 'download-run', 'bypass-warning'];
 /** Tags of the silent code-relay context rules (cleared on a company's own site). */
 const CODE_RELAY_SIGNALS = ['link-steps', 'view-gate', 'phone-entry', 'fee-story', 'otp-ask', 'card-form', 'toll-story'];
-const MAX_COMMAND_LINES = 40;
+/** At most this many command-looking lines, and this many characters, go to the command analyzer. */
+const MAX_COMMAND_LINES = 200;
+const COMMAND_CHARS = 24_000;
+/** A command-looking line with an address, a pipe, an encoded or hidden part, or text run as code goes first. */
+const SUSPICIOUS_LINE = /https?:|\/\/|\||\biex\b|invoke-expression|-e(?:nc(?:odedcommand)?)?\s|frombase64|\\\\[a-z0-9]|mshta|-decode|\$\(/i;
 
 /**
  * Analyse the visible text of a page for "paste and run" instructions
@@ -38,20 +42,39 @@ function analyzePageInternal(input: unknown, ctx: PageContext): Verdict {
   const norm = normalizeForMatch(raw);
   b.matchPatterns(PAGE_RULES, norm.text, { norm, original: raw });
 
-  // Commands written on the page itself.
-  // The first lines (split at "\n" or "\r\n") that look like commands; walking the text stops
-  // after MAX_COMMAND_LINES instead of splitting every line of a long page.
-  const lines: string[] = [];
-  for (let start = 0; start <= raw.length && lines.length < MAX_COMMAND_LINES; ) {
+  // Commands written on the page itself: lines (split at "\n" or "\r\n") that look like commands.
+  // 0.1.36: before, only the first 40 such lines were kept, so 40 filler lines that merely name "bash" or "curl" hid a
+  // real download-and-run line below them. Now every hint line of the (already capped) text is seen, and when they
+  // exceed the character budget the lines that carry an address, a pipe or a run-text-as-code word are kept first.
+  // Page order is kept when everything fits (a variable set on one line may be used on the next).
+  const hinted: string[] = [];
+  let total = 0;
+  for (let start = 0; start <= raw.length; ) {
     let end = raw.indexOf('\n', start);
     if (end < 0) end = raw.length;
     const cut = end < raw.length && end > start && raw.charCodeAt(end - 1) === 0x0d ? end - 1 : end;
     const len = cut - start;
     if (len > 0 && len <= 4000) {
       const line = raw.slice(start, cut);
-      if (COMMAND_LINE_HINT.test(line)) lines.push(line);
+      if (COMMAND_LINE_HINT.test(line)) {
+        hinted.push(line);
+        total += len + 1;
+      }
     }
     start = end + 1;
+  }
+  let lines = hinted;
+  if (hinted.length > MAX_COMMAND_LINES || total > COMMAND_CHARS) {
+    const order = [...hinted.filter((l) => SUSPICIOUS_LINE.test(l)), ...hinted.filter((l) => !SUSPICIOUS_LINE.test(l))];
+    lines = [];
+    let budget = COMMAND_CHARS;
+    for (const line of order) {
+      if (lines.length >= MAX_COMMAND_LINES) break;
+      if (line.length + 1 > budget) continue;
+      lines.push(line);
+      budget -= line.length + 1;
+    }
+    b.meta['commandLinesSkipped'] = hinted.length - lines.length;
   }
   if (lines.length > 0) {
     const cmd = analyzeCommandInternal(lines.join('\n'), 0);
@@ -66,14 +89,16 @@ function analyzePageInternal(input: unknown, ctx: PageContext): Verdict {
   // Instructions on a page anyone can publish (AI chat shares, site builders).
   if (typeof ctx.url === 'string' && ctx.url.length > 0) {
     const parsed = parseUrlLoose(ctx.url);
+    const platform = parsed ? platformOf(parsed.url.hostname, parsed.url.pathname) : undefined;
     // A company's own site may show its own linking code or ask for the code it sent (web.whatsapp.com, a bank's
     // 3-D Secure page): code-relay findings are only about other sites.
-    if (parsed && isKnownBrandHost(hostInfo(parsed.url.hostname))) {
+    // 0.1.36: not on pages anyone can publish under a brand's domain (sites.google.com, Google Forms, SharePoint,
+    // shared AI chats): those are the scammer's page, not the company's.
+    if (parsed && !platform && isKnownBrandHost(hostInfo(parsed.url.hostname))) {
       b.remove((f) => f.ruleId.startsWith('page.code-relay.'));
       for (const tag of CODE_RELAY_SIGNALS) b.clearTag(tag);
     }
     if (parsed) {
-      const platform = platformOf(parsed.url.hostname, parsed.url.pathname);
       if (platform) {
         b.meta['platform'] = platform.name;
         if (INSTRUCTION_TAGS.some((t) => b.hasTag(t))) b.add('page.ugc-host', { params: { platform: platform.name } });

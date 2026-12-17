@@ -60,6 +60,23 @@ function domainOf(url: string | undefined): string | undefined {
   return info.domain ?? info.host;
 }
 
+/** Search, redirect and click-through paths: a page there is not "the maker's own download page". */
+const NOT_A_DOWNLOAD_PAGE = /^\/(?:search|url|aclk|imgres|link|redirect|out|r)(?:\/|$|\?)/i;
+
+/** A page on the software maker's own site that is not a search, redirect or user-content page. */
+function isMakerPage(u: string | undefined, domains: readonly string[]): boolean {
+  if (typeof u !== 'string' || u.length === 0) return false;
+  const p = parseUrlLoose(u);
+  if (!p || (p.scheme !== 'https' && p.scheme !== 'http') || !p.url.hostname) return false;
+  const d = domainOf(u);
+  if (d === undefined || !domains.includes(d)) return false;
+  if (platformOf(p.url.hostname, p.url.pathname)) return false;
+  // A bare origin ("https://www.google.com/") is what browsers send as a cross-site referrer: it says nothing about
+  // which page started the download.
+  if (p.url.pathname.length <= 1) return false;
+  return !NOT_A_DOWNLOAD_PAGE.test(p.url.pathname);
+}
+
 function isAdClick(url: string | undefined): boolean {
   if (!url) return false;
   const p = parseUrlLoose(url);
@@ -153,17 +170,23 @@ function analyzeDownloadInternal(input: unknown, ctxIn: unknown): Verdict {
   if (webLure !== undefined && !b.has('download.web-page-lure')) b.add('download.web-page-lure', { params: { ext, word: webLure } });
 
   if (runnable) {
-    const sources = [url, ctx.pageUrl, ctx.referrer].map((u) => (typeof u === 'string' ? domainOf(u) : undefined));
+    // 0.1.36: "official" comes from the final download address, or from the maker's own download page: a page on
+    // the maker's site with a real path that is not a search, redirect or user-content page (mirrors such as
+    // VideoLAN's hand the file to other servers). Before, any address on the maker's registrable domain counted,
+    // so a google.com search or redirect page, a bare-origin referrer or an attacker's own sites.google.com page
+    // made a fake installer from any host "official".
+    const fileDomain = domainOf(url);
     for (const sw of SOFTWARE) {
       if (!sw.re.test(name)) continue;
-      const official = sources.some((d) => d !== undefined && sw.domains.includes(d));
-      if (!official) {
-        b.add('download.brand-mismatch', { params: { software: sw.name, ...(sources[0] ? { domain: sources[0] } : {}), domainText: sources[0] ?? 'an unknown site' } });
+      const byFile = fileDomain !== undefined && sw.domains.includes(fileDomain);
+      const byPage = !byFile && [ctx.pageUrl, ctx.referrer].some((u) => isMakerPage(u, sw.domains));
+      if (!byFile && !byPage) {
+        b.add('download.brand-mismatch', { params: { software: sw.name, ...(fileDomain ? { domain: fileDomain } : {}), domainText: fileDomain ?? 'an unknown site' } });
       } else if (category === 'executable' && !bidi && !b.has('download.double-extension')) {
         // Well-known software from its maker's own site: still a program, but expected.
         b.remove((f) => f.ruleId === 'download.ext.executable');
         b.add('download.ext.executable', { severity: 'low', params: { ext } });
-        b.meta['officialSource'] = true;
+        b.meta['officialSource'] = byFile ? true : 'page';
       }
       b.meta['software'] = sw.name;
       break;

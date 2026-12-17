@@ -4,6 +4,35 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.36] - 2026-12-17
+
+Fixes from the fifth review (round 5): padding and decoys at the engine's internal limits could hide the dangerous part, and a brand's domain was trusted where anyone can publish. Each item was reproduced on 0.1.35 before the fix; `test/limits-0.1.36.test.ts` pins the behaviour at each limit.
+
+### Fixed
+
+- **Code relay on pages anyone can publish under a brand's domain.** The "type this code into WhatsApp / the code your bank sent" warnings were removed on every host under a known brand's domain, so the same lure on `sites.google.com`, Google Forms, a SharePoint site or a shared ChatGPT chat gave no warning (0.1.35: safe; now high, as on any other site). They are still removed on the company's own site (`web.whatsapp.com`).
+- **Ten known-installer addresses no longer hide an eleventh, foreign download.** Only the first 10 addresses of a command were read; when all 10 were listed installers the whole command was "official installer, low", even with a foreign `| sh` after them (0.1.35: low; now high). One more address is read to notice the overflow, and an overflowing command is never "all known installers" (`meta.urlsSkipped`).
+- **Secrets past the 200th match are redacted.** `scanSecrets` looked at 200 matches per pattern; later e-mail addresses, cards or keys were neither reported nor redacted, and nothing said so. Every match is now redacted within work bounds (20,000 per pattern, 50,000 in all; 100,000 characters take about 60 ms); when a bound is reached, `meta.redactionCapped` is true. Text beyond the 100,000-character input cap is not scanned and is not part of `redacted` (now documented). The overlap check is a binary search instead of a scan of all kept matches.
+- **Links after the fifth in a message.** Only the first 5 links were looked at, so five real `usps.com` links in front of a look-alike hid it (0.1.35: medium 30; now critical 94). Up to 40 links are extracted; every one gets the official-site and brand-mismatch checks, and the full link and sign-in analysis goes to 5 links, links to other sites first (`meta.linksNotFullyChecked`).
+- **"Official" downloads.** A known program counted as official when the referrer or the page was anywhere on the maker's registrable domain: a google.com search page, a bare `https://www.google.com/` referrer (what browsers send across sites) or an attacker's own `sites.google.com` page made a fake Chrome installer from any host low (0.1.35: low 15; now high 77). Now the file's own address decides, or a page on the maker's site with a real path that is not a search, redirect or user-content page (download mirrors such as VideoLAN's stay low; `meta.officialSource: 'page'`).
+- **Filler lines before a page command.** Only the first 40 command-looking lines went to the command analyzer, so 40 lines that merely name "bash" hid a real download-and-run line (0.1.35: safe; now high). Every such line is seen; above 200 lines or 24,000 characters the lines with an address, a pipe or run-text-as-code words go first (`meta.commandLinesSkipped`). Page order is kept when everything fits.
+- **A capped score stays in its level's band.** A page capped at high (0.1.34) reported a score of 54, the top of medium; the score is now clamped to the top of the capped level's band (79 for high).
+
+### Changed
+
+- **CLI exit code 3** when the check could not finish and found nothing serious (before: 0, the same as safe). Scripts that treat any non-zero code as "look at this" now see incomplete checks; levels keep their codes (0 safe/low, 1 medium, 2 high/critical).
+- `UrlContext.referrer` is documented as reserved: `analyzeUrl` never read it. It stays accepted; `url --referrer` is removed from the CLI help (the option is still parsed).
+- Brand names and the Microsoft product aliases are built in one place (`brandNameTerms`); no behaviour change.
+
+### Documentation
+
+- README: current version and install links, the medium/high cap, the link and redaction limits, measured translation coverage (each locale: 120 of 453 rule titles, 56 of 192 high and critical; machine translation), tldts 7.6.4 (also in NOTICE). `docs/ARCHITECTURE.md`: the full call graph between analyzers with its limits; recursion is bounded by depth, not by call direction.
+- New `AGENTS.md` (rules for coding agents and people), and `scripts/check-docs.ts` in CI (AGENTS.md present, CHANGELOG and BENCHMARKS headings for the version, SECURITY.md supported line, relative links stay inside the repository). CONTRIBUTING names pnpm.
+
+### Checked
+
+- BENCH_PLACEHOLDER
+
 ## [0.1.35] - 2026-12-16
 
 ### Fixed

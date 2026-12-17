@@ -4,6 +4,7 @@
 import {
   actionWordIn,
   brandInLabel,
+  brandNameTerms,
   brandsInTitle,
   isOfficialFor,
   keywordInLabel,
@@ -63,8 +64,7 @@ const CLAIM_CACHE = new Map<string, RegExp>();
 function pageClaimRegex(br: Brand): RegExp {
   let re = CLAIM_CACHE.get(br.id);
   if (!re) {
-    const names = [br.name.toLowerCase(), ...br.keywords].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    if (br.id === 'microsoft') names.push('outlook', 'office 365', 'microsoft 365');
+    const names = brandNameTerms(br).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     const alt = names.join('|');
     re = new RegExp(
       `\\b(?:sign|log) ?in to (?:your )?(?:${alt})\\b|\\b(?:${alt}) (?:account|login|log in|sign in|sign-in|password|id)\\b|\\bverify your (?:${alt})\\b|\\bwelcome to (?:${alt})\\b`,

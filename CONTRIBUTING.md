@@ -4,7 +4,7 @@ Thank you for helping protect people from scams and malware.
 
 ## Development setup
 
-Requirements: Node.js ≥ 22.18 (24 recommended) and npm. No native modules or compilers are needed (the project avoids them so it builds on machines with Windows Smart App Control enabled).
+Requirements: Node.js ≥ 22.18 (24 recommended) and pnpm 11 (see the `packageManager` field). Agents and contributors: read [AGENTS.md](AGENTS.md) first. No native modules or compilers are needed (the project avoids them so it builds on machines with Windows Smart App Control enabled).
 
 ```bash
 pnpm install --frozen-lockfile

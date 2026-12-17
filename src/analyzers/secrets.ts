@@ -337,12 +337,17 @@ export function scanSecrets(text: string, options?: ScanSecretsOptions): Secrets
   }
 }
 
+/** Matches looked at per pattern, and hits kept in all (work bounds for a 100,000-character input). */
+const MATCHES_PER_PATTERN = 20_000;
+const MAX_HITS = 50_000;
+
 function scanSecretsInternal(input: unknown, options: ScanSecretsOptions): SecretsVerdict {
   const threshold: RiskLevel = isRiskLevel(options.redactMinSeverity) ? options.redactMinSeverity : 'low';
   const b = new VerdictBuilder('secrets');
   const { text, truncated } = capInput(input);
   b.truncated = truncated;
   const hits: Hit[] = [];
+  let capped = false;
   let exact: TextIndex | undefined;
   let lowered: TextIndex | undefined;
   for (const rule of SECRET_RULES) {
@@ -352,7 +357,14 @@ function scanSecretsInternal(input: unknown, options: ScanSecretsOptions): Secre
       // Without a PEM footer only the header branch of the private-key pattern can match: use it
       // alone instead of looking up to 12,000 characters ahead from every header.
       const re = rule.id === 'secret.private-key' && !text.includes('-----END ') ? KEY_HEADER_RE : asLangPattern(p).re;
-      for (const m of allMatches(re, text, 200)) {
+      // 0.1.36: was 200 matches per pattern, after which later secrets were neither reported nor redacted.
+      const matches = allMatches(re, text, MATCHES_PER_PATTERN);
+      if (matches.length >= MATCHES_PER_PATTERN || hits.length >= MAX_HITS) capped = true;
+      for (const m of matches) {
+        if (hits.length >= MAX_HITS) {
+          capped = true;
+          break;
+        }
         const groupIndex = rule.groups ? rule.groups.find((g) => m[g] !== undefined) : rule.group;
         const value = groupIndex !== undefined ? (m[groupIndex] ?? '') : m[0];
         if (!value) continue;
@@ -380,9 +392,21 @@ function scanSecretsInternal(input: unknown, options: ScanSecretsOptions): Secre
 
   // Keep the most severe, then the longest, non-overlapping matches.
   hits.sort((a, c) => levelRank(c.rule.severity) - levelRank(a.rule.severity) || c.end - c.start - (a.end - a.start) || a.start - c.start);
+  // Kept spans never overlap, so a sorted list of them and a binary search find a clash in O(log n).
   const kept: Hit[] = [];
-  for (const h of hits) if (!kept.some((k) => h.start < k.end && k.start < h.end)) kept.push(h);
-  kept.sort((a, c) => a.start - c.start);
+  for (const h of hits) {
+    let lo = 0;
+    let hi = kept.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((kept[mid] as Hit).start < h.start) lo = mid + 1;
+      else hi = mid;
+    }
+    const next = kept[lo];
+    const prev = kept[lo - 1];
+    if ((next && next.start < h.end) || (prev && h.start < prev.end)) continue;
+    kept.splice(lo, 0, h);
+  }
 
   const counts: Record<string, number> = {};
   const firstByRule = new Map<string, Hit>();
@@ -409,5 +433,7 @@ function scanSecretsInternal(input: unknown, options: ScanSecretsOptions): Secre
 
   b.meta['counts'] = counts;
   b.meta['redactions'] = redactions;
+  // A cap was reached: some matches may be neither reported nor redacted.
+  if (capped) b.meta['redactionCapped'] = true;
   return { ...b.build(), redacted };
 }

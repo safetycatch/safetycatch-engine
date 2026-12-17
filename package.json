@@ -1,6 +1,6 @@
 {
   "name": "safetycatch-engine",
-  "version": "0.1.35",
+  "version": "0.1.36",
   "description": "On-device detection engine for SafetyCatch: checks the risky step an attack needs you to take (paste-and-run commands, device-code and OAuth consent flows, QR payloads, look-alike and trusted-platform links, downloads, scam messages, secrets in pastes).",
   "license": "Apache-2.0 AND CC-BY-4.0",
   "author": "The SafetyCatch Authors",
@@ -47,6 +47,7 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "build": "node scripts/clean.ts && tsc -p tsconfig.build.json && node scripts/build-browser.ts",
     "check": "node --run typecheck && node --run test && node --run build",
+    "check:docs": "node scripts/check-docs.ts",
     "golden:update": "node test/golden/update.ts",
     "prefilters:update": "node scripts/gen-prefilters.ts",
     "knip": "node scripts/knip.ts",

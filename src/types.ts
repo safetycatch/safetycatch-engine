@@ -80,7 +80,11 @@ export interface UrlContext {
   pageText?: string | undefined;
   /** True when the page shows a password input. */
   hasPasswordField?: boolean | undefined;
-  /** The page that linked here, if known. */
+  /**
+   * The page that linked here, if known. Reserved: accepted for compatibility but not read by
+   * {@link analyzeUrl} (0.1.36 documents this; earlier docs implied it was used). Use the
+   * `referrer` of {@link AuthContext} or {@link DownloadContext}, which are read.
+   */
   referrer?: string | undefined;
 }
 

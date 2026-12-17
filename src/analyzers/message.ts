@@ -16,7 +16,10 @@ import { readCodeInternal } from './code.ts';
 import { analyzeQrInternal } from './qr.ts';
 import { analyzeUrlInternal } from './url.ts';
 
+/** Links that get the full URL and sign-in analysis; links not already looked at by the cheap host checks below. */
 const MAX_LINKS = 5;
+/** Links extracted from one message (each gets the cheap official-host and brand-mismatch checks). */
+const MAX_EXTRACTED = 40;
 /** Invisible characters hidden inside words (zero-width joiner is excluded because emoji use it). */
 const HIDDEN_IN_WORD_RE = new RegExp(`${WORD_CLASS}${charClass([[0xad, 0xad], [0x180e, 0x180e], [0x200b, 0x200c], [0x2060, 0x2060], [0xfeff, 0xfeff]])}{1,40}${WORD_CLASS}`, 'g');
 const WORD_RE = new RegExp(`${WORD_CLASS}{3,40}`, 'g');
@@ -67,7 +70,11 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
   // Links: every one is checked with the URL and sign-in analyzers; app links
   // (tg://login, sgnl://linkdevice, upi://...) are classified like QR payloads.
   // An unknown destination enables the "story + link" combos.
-  const found = extractUrls(raw, 10, { appLinks: true });
+  const found = extractUrls(raw, MAX_EXTRACTED + 1, { appLinks: true });
+  if (found.length > MAX_EXTRACTED) {
+    found.length = MAX_EXTRACTED;
+    b.meta['linksSkipped'] = true;
+  }
   const links = found.filter((l) => l.kind !== 'app');
   const appLinks = found.filter((l) => l.kind === 'app');
   if (links.length > 0) {
@@ -79,15 +86,21 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
     b.meta['appLinks'] = appLinks.map((l) => safeEvidence(l.url, 300));
   }
   if (depth < 2) {
-    for (const link of links.slice(0, MAX_LINKS)) {
-      let official = false;
+    // 0.1.36: every link gets the cheap official-host check, and the full analysis goes to links on other sites
+    // first. Before, only the first 5 links were looked at, so five real usps.com links hid a phishing link.
+    const officialOf = (url: string): boolean => {
       try {
-        const linked = hostInfo(new URL(link.url).hostname);
-        official = isKnownBrandHost(linked) || isGovernmentHost(linked);
+        const linked = hostInfo(new URL(url).hostname);
+        return isKnownBrandHost(linked) || isGovernmentHost(linked);
       } catch {
-        official = false;
+        return false;
       }
-      if (!official) b.add('msg.link-unofficial');
+    };
+    const checked = links.map((link) => ({ link, official: officialOf(link.url) }));
+    if (checked.some((c) => !c.official)) b.add('msg.link-unofficial');
+    const ordered = [...checked.filter((c) => !c.official), ...checked.filter((c) => c.official)];
+    if (ordered.length > MAX_LINKS) b.meta['linksNotFullyChecked'] = ordered.length - MAX_LINKS;
+    for (const { link } of ordered.slice(0, MAX_LINKS)) {
       const v = analyzeUrlInternal(link.url, {}, depth + 1);
       b.merge(v, { minSeverity: 'low', exclude: (f) => f.ruleId === 'url.insecure-http' });
       // A sign-in link that arrives in a message was sent by someone: device-code and consent links are judged accordingly.
@@ -105,7 +118,7 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
   if (depth < 2 && links.length > 0) {
     const speakers = brandsClaimedInText(raw, true);
     if (speakers.length > 0) {
-      for (const link of links.slice(0, MAX_LINKS)) {
+      for (const link of links) {
         let info: ReturnType<typeof hostInfo>;
         try {
           info = hostInfo(new URL(link.url).hostname);

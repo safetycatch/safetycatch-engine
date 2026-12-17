@@ -23,7 +23,23 @@ src/
 
 Flow of one analysis: cap input → (normalise) → pattern rules on the text → structural checks emit check rules → nested analyses (decoded payloads, links in messages, URLs in commands, QR links) are merged → combo rules → score, level, advice → `Verdict`.
 
-Analyzers call each other only downwards (`message`, `download`, `command` → `url`; `page` → `command`; `qr` → `url`, `auth`, `message`) and limit recursion depth, so a payload cannot make the engine loop.
+Analyzers call each other as below. `message` and `qr` call each other (a QR code can hold a message, a message can hold an app link read like a QR payload), so the engine does not rely on call direction: every nested call carries a depth and stops at depth 2, and the fan-out is bounded (numbers below), so a payload cannot make the engine loop.
+
+```mermaid
+flowchart LR
+  URL[url] -->|redirect, blob and proxy targets| URL
+  CMD[command] -->|decoded payloads, at most 5| CMD
+  CMD -->|up to 10 addresses; full check for 5| URL
+  PAGE[page] -->|command-looking lines, 200 lines / 24,000 characters| CMD
+  DL[download] --> URL
+  MSG[message] -->|up to 40 links; full check for 5, other sites first| URL
+  MSG -->|same 5 links, as sent in a message| AUTH[auth]
+  MSG -->|app links, at most 5| QR[qr]
+  MSG --> CODE[code]
+  QR --> URL
+  QR --> AUTH
+  QR -->|plain text| MSG
+```
 
 Every public analyzer is wrapped in `guarded()`: an internal exception becomes an "incomplete" verdict (`level: 'low'`, `meta.incomplete: true`), never a throw and never "safe".
 
