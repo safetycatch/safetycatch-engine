@@ -39,6 +39,11 @@ Sources: github.com/uday-kasturi/clickfixed, github.com/CertainlyP/ClipGuard, gi
 
 See README "Limitations" and the `known` entries in `test/corpus.ts`.
 
+Found by the final round-5 review of 0.1.38 (17 Dec 2026), not yet fixed:
+- "Official download" decided by whole maker domains: Drive and Cloud Storage via `docs.google.com/uc` and `www.googleapis.com`, OneDrive via `storage.live.com`/`skydrive.live.com`, `code.videolan.org`, `projects.blender.org`, `*.visualstudio.com`, and SourceForge project paths on any subdomain. Plan: per-maker download host lists.
+- Installer attribution misses fetch targets that are IP addresses, use `ftp://`/`sftp://`, follow capital-letter curl flags (`-O`, `-K`), or come from shell variables. Plan: case-sensitive option table; every remaining plain argument of a fetch tool must be a listed address.
+- The user-content list for code-relay pages is still incomplete (youtube.com/live, youtu.be, music.youtube.com channels, LinkedIn newsletters, Google My Maps, shared calendars).
+
 ## From the benchmarks (see BENCHMARKS.md)
 
 Done in 0.1.3 to 0.1.5 (2026-12-03): PhreshPhish and CredData by script; stricter password and connection-string rules; official Google, Microsoft, Amazon, Citi, Capital One and Santander domains with sources; e-mail address and link inside a link; `secret.generic-key`; held-out ClickFix payloads (931, split by template), 2026 phishing links and legitimate e-mail links; two sets of legitimate install commands and 69 known installers; three command rules from missed ClickFix templates; web-archive links.
