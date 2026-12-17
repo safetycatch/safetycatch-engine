@@ -69,6 +69,12 @@ export const CRACK_NAME_RE: RegExp =
  * - `pages`: the maker's own download pages ("host/path-prefix") that hand the file to third-party mirrors.
  *   Only an exact host and path prefix vouches for a file on another host; a page elsewhere on the maker's domain
  *   (search, forums, redirects, user content) never does (0.1.37, round-5 review).
+ * - `filePaths`: the maker's own project on a host where anyone can publish ([host suffix, path prefix]),
+ *   such as SourceForge. 0.1.38: a file on a host where anyone can publish (a listed platform or a page anyone
+ *   can post on a company's host: SourceForge, Google Drive, Sites, Cloud Storage, Firebase, OneDrive, Discord
+ *   attachments) never counts as official through `domains`; only `filePaths` can vouch for it. GitHub counts
+ *   only for release downloads (`/releases/download/`) of the maker's repository, and a page vouches for a
+ *   GitHub asset only when it is the repository's front page or its releases (round-5 revalidation).
  */
 export interface Software {
   readonly name: string;
@@ -76,6 +82,7 @@ export interface Software {
   readonly domains: readonly string[];
   readonly repos?: readonly string[];
   readonly pages?: readonly string[];
+  readonly filePaths?: ReadonlyArray<readonly [string, string]>;
 }
 
 export const SOFTWARE: ReadonlyArray<Software> = [
@@ -85,7 +92,7 @@ export const SOFTWARE: ReadonlyArray<Software> = [
   { name: 'AnyDesk', re: /\banydesk/i, domains: ['anydesk.com'] },
   { name: 'TeamViewer', re: /\bteamviewer/i, domains: ['teamviewer.com'] },
   { name: 'Notepad++', re: /\bnotepad(?:\+\+|plusplus|pp)\b|\bnpp\.\d/i, domains: ['notepad-plus-plus.org'], repos: ['notepad-plus-plus/notepad-plus-plus'] },
-  { name: '7-Zip', re: /\b7-?zip|\b7z\d{3,4}/i, domains: ['7-zip.org', 'sourceforge.net'], repos: ['ip7z/7zip'] },
+  { name: '7-Zip', re: /\b7-?zip|\b7z\d{3,4}/i, domains: ['7-zip.org'], repos: ['ip7z/7zip'], filePaths: [['sourceforge.net', '/projects/sevenzip/'], ['sourceforge.net', '/project/sevenzip/']] },
   { name: 'VLC', re: /\bvlc[_ -]?(?:\d|media|player|setup)/i, domains: ['videolan.org'], pages: ['www.videolan.org/vlc/'] },
   { name: 'WinRAR', re: /\bwinrar/i, domains: ['win-rar.com', 'rarlab.com'] },
   { name: 'OBS Studio', re: /\bobs[_ -]?studio/i, domains: ['obsproject.com'], repos: ['obsproject/obs-studio'] },
@@ -100,7 +107,7 @@ export const SOFTWARE: ReadonlyArray<Software> = [
   { name: 'Node.js', re: /\bnode-v\d/i, domains: ['nodejs.org'] },
   { name: 'Git', re: /\bgit-\d[\d.]*-(?:64|32)-bit/i, domains: ['git-scm.com'], repos: ['git-for-windows/git'] },
   { name: 'Visual Studio Code', re: /\bvscode|\bvisual[_ -]?studio[_ -]?code|\bvscodeusersetup/i, domains: ['visualstudio.com', 'microsoft.com', 'vscode-cdn.net'] },
-  { name: 'Cursor', re: /\bcursor[_ -]?(?:setup|installer|\d)/i, domains: ['cursor.com', 'cursor.sh', 'todesktop.com'] },
+  { name: 'Cursor', re: /\bcursor[_ -]?(?:setup|installer|\d)/i, domains: ['cursor.com', 'cursor.sh'] },
   { name: 'ChatGPT', re: /\bchatgpt[_ -]?(?:setup|installer|desktop|app)/i, domains: ['openai.com', 'chatgpt.com', 'oaistatic.com', 'microsoft.com'] },
   { name: 'Claude', re: /\bclaude[_ -]?(?:setup|installer|desktop)/i, domains: ['claude.ai', 'anthropic.com', 'claude.com'] },
   { name: 'Ollama', re: /\bollama[_ -]?setup|\bollamasetup/i, domains: ['ollama.com'], repos: ['ollama/ollama'] },
@@ -109,7 +116,7 @@ export const SOFTWARE: ReadonlyArray<Software> = [
   { name: 'GIMP', re: /\bgimp-\d/i, domains: ['gimp.org'] },
   { name: 'Blender', re: /\bblender-\d/i, domains: ['blender.org'] },
   { name: 'Malwarebytes', re: /\bmalwarebytes|\bmbsetup/i, domains: ['malwarebytes.com'] },
-  { name: 'KeePass', re: /\bkeepass/i, domains: ['keepass.info', 'sourceforge.net'] },
+  { name: 'KeePass', re: /\bkeepass/i, domains: ['keepass.info'], filePaths: [['sourceforge.net', '/projects/keepass/'], ['sourceforge.net', '/project/keepass/']] },
   { name: 'Bitwarden', re: /\bbitwarden/i, domains: ['bitwarden.com'], repos: ['bitwarden/clients'] },
   { name: 'Signal Desktop', re: /\bsignal[_ -]?(?:desktop|setup)/i, domains: ['signal.org'] },
   { name: 'Ledger Live', re: /\bledger[_ -]?live/i, domains: ['ledger.com'] },

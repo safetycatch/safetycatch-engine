@@ -218,6 +218,8 @@ export const pt: Catalog = {
   'msg.deposit-pressure.detail': 'A conversa pressiona você a colocar mais dinheiro, pedir empréstimo ou usar suas economias ou um cartão de crédito para investir. Ninguém que se importa com você manda você pedir empréstimo para investir.',
   'msg.hidden-chars.title': 'Caracteres ocultos na mensagem',
   'msg.hidden-chars.detail': 'A mensagem contém {count} caracteres invisíveis, um truque para fazer palavras de golpe passarem pelos filtros.',
+  'msg.link-flood.title': "Links demais para verificar",
+  'msg.link-flood.detail': "A mensagem tem mais de {count} links. O SafetyCatch verificou os primeiros {count}; o resto não foi verificado, e uma pilha de links inofensivos é uma forma de esconder um perigoso.",
   'msg.mixed-script.title': 'Letras parecidas de outro alfabeto',
   'msg.mixed-script.detail': 'A palavra "{word}" mistura letras de alfabetos diferentes para parecer normal, mas enganar os filtros de spam.',
   'msg.sender-mismatch.title': 'Diz ser {brand}, mas vem de {domain}',

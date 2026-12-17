@@ -1,13 +1,13 @@
 // Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 
-import { platformOf } from '../core/brand-match.ts';
+import { isBrandUserContent, platformOf } from '../core/brand-match.ts';
 import { skeleton } from '../core/confusables.ts';
 import { hostInfo, hostMatches } from '../core/domain.ts';
 import { capInput, hasBidiControls, isJsSpace, safeEvidence, stripInvisible, trimEndWhile } from '../core/text.ts';
 import { parseUrlLoose } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
-import { CRACK_NAME_RE, DECOY_EXTENSIONS, DOWNLOAD_RULES, EXTENSIONS, LURE_NAME_RE, SOFTWARE } from '../rules/download.ts';
+import { CRACK_NAME_RE, DECOY_EXTENSIONS, DOWNLOAD_RULES, EXTENSIONS, LURE_NAME_RE, SOFTWARE, type Software } from '../rules/download.ts';
 import { AD_CLICK_HOSTS, AD_CLICK_PARAMS, AD_CLICK_PATHS } from '../rules/platforms.ts';
 import type { DownloadContext, Verdict } from '../types.ts';
 import { analyzeUrlInternal } from './url.ts';
@@ -77,14 +77,37 @@ function isListedPage(u: string | undefined, pages: readonly string[] | undefine
   return pages.some((p) => here.startsWith(p));
 }
 
-/** The address is on GitHub (github.com or raw.githubusercontent.com) under one of the maker's repositories. */
-function isInRepo(u: string | undefined, repos: readonly string[] | undefined): boolean {
+/**
+ * The address is in one of the maker's GitHub repositories. `file`: only a release download
+ * (github.com/<owner>/<repo>/releases/download/...); anything else in a repository (raw files of a pull request
+ * or of a fork's commit, issue attachments) can be published by anyone. `page`: the repository's front page or
+ * its releases pages, never issues, discussions or pull requests (0.1.38, round-5 revalidation).
+ */
+function isInRepo(u: string | undefined, repos: readonly string[] | undefined, mode: 'file' | 'page'): boolean {
   if (!repos) return false;
   const hp = hostPath(u);
-  if (!hp || !['github.com', 'www.github.com', 'raw.githubusercontent.com'].includes(hp.host)) return false;
-  const [owner, repo] = hp.path.split('/').filter(Boolean);
-  if (!owner || !repo) return false;
-  return repos.includes(`${owner}/${repo}`.toLowerCase());
+  if (!hp || !['github.com', 'www.github.com'].includes(hp.host)) return false;
+  const parts = hp.path.split('/').filter(Boolean);
+  const [owner, repo] = parts;
+  if (!owner || !repo || !repos.includes(`${owner}/${repo}`.toLowerCase())) return false;
+  const rest = parts.slice(2).map((p) => p.toLowerCase());
+  if (mode === 'file') return rest[0] === 'releases' && rest[1] === 'download' && rest.length >= 4;
+  return rest.length === 0 || rest[0] === 'releases';
+}
+
+/** The file is on the maker's own project path on a host where anyone can publish ([host suffix, path prefix]). */
+function isMakerPath(u: string | undefined, paths: Software['filePaths']): boolean {
+  if (!paths) return false;
+  const hp = hostPath(u);
+  if (!hp) return false;
+  const path = hp.path.toLowerCase();
+  return paths.some(([h, p]) => (hp.host === h || hp.host.endsWith(`.${h}`)) && path.startsWith(p));
+}
+
+/** A host and path where anyone can publish a file: a listed platform or user content on a company's host. */
+function isPublishable(u: string | undefined): boolean {
+  const hp = hostPath(u);
+  return hp !== undefined && (platformOf(hp.host, hp.path) !== undefined || isBrandUserContent(hp.host, hp.path));
 }
 
 /** GitHub's release-asset hosts: the file address names no repository, so the page that started it must. */
@@ -195,11 +218,14 @@ function analyzeDownloadInternal(input: unknown, ctxIn: unknown): Verdict {
     const fileDomain = domainOf(url);
     for (const sw of SOFTWARE) {
       if (!sw.re.test(name)) continue;
-      const byFile = (fileDomain !== undefined && sw.domains.includes(fileDomain)) || isInRepo(url, sw.repos);
+      const byFile =
+        (fileDomain !== undefined && sw.domains.includes(fileDomain) && !isPublishable(url)) ||
+        isMakerPath(url, sw.filePaths) ||
+        isInRepo(url, sw.repos, 'file');
       const pages = [ctx.pageUrl, ctx.referrer];
       const byPage =
         !byFile &&
-        (pages.some((u) => isListedPage(u, sw.pages)) || (isGithubAsset(url) && pages.some((u) => isInRepo(u, sw.repos))));
+        (pages.some((u) => isListedPage(u, sw.pages)) || (isGithubAsset(url) && pages.some((u) => isInRepo(u, sw.repos, 'page'))));
       if (!byFile && !byPage) {
         b.add('download.brand-mismatch', { params: { software: sw.name, ...(fileDomain ? { domain: fileDomain } : {}), domainText: fileDomain ?? 'an unknown site' } });
       } else if (category === 'executable' && !bidi && !b.has('download.double-extension')) {

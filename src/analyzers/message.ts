@@ -16,11 +16,9 @@ import { readCodeInternal } from './code.ts';
 import { analyzeQrInternal } from './qr.ts';
 import { analyzeUrlInternal } from './url.ts';
 
-/** Links that get the full URL and sign-in analysis; links not already looked at by the cheap host checks below. */
-const MAX_LINKS = 5;
 /**
- * Links extracted from one message. Each gets the cheap official-host, sign-in (device-code, consent) and
- * brand-mismatch checks. 0.1.37: raised from 40 so that a pile of real links cannot push a phishing link out
+ * Links extracted from one message. Each gets the official-host, URL, sign-in (device-code, consent) and
+ * brand-mismatch checks (the full URL analysis since 0.1.38). 0.1.37: raised from 40 so that a pile of real links cannot push a phishing link out
  * of sight; a message with even more links is marked "could not check" instead of being judged on part of it.
  */
 const MAX_EXTRACTED = 200;
@@ -76,9 +74,12 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
   // An unknown destination enables the "story + link" combos.
   const found = extractUrls(raw, MAX_EXTRACTED + 1, { appLinks: true });
   if (found.length > MAX_EXTRACTED) {
+    // More links than are checked: the links past the limit are unseen, so the verdict says so and a
+    // medium warning keeps it from looking calm (a device-code link can hide behind 200 harmless ones).
     found.length = MAX_EXTRACTED;
     b.meta['linksSkipped'] = true;
     b.markIncomplete();
+    b.add('msg.link-flood', { params: { count: String(MAX_EXTRACTED) } });
   }
   const links = found.filter((l) => l.kind !== 'app');
   const appLinks = found.filter((l) => l.kind === 'app');
@@ -103,9 +104,10 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
     };
     const checked = links.map((link) => ({ link, official: officialOf(link.url) }));
     if (checked.some((c) => !c.official)) b.add('msg.link-unofficial');
-    const ordered = [...checked.filter((c) => !c.official), ...checked.filter((c) => c.official)];
-    if (ordered.length > MAX_LINKS) b.meta['linksNotFullyChecked'] = ordered.length - MAX_LINKS;
-    for (const { link } of ordered.slice(0, MAX_LINKS)) {
+    // 0.1.38: every extracted link (at most MAX_EXTRACTED) gets the full URL analysis. 0.1.36-0.1.37 gave it to
+    // five links only, links on other sites first, so five harmless links on other sites hid a sixth
+    // (user@host, brand-in-subdomain, IP host...). 200 links take about 100 ms on a desktop.
+    for (const { link } of checked) {
       const v = analyzeUrlInternal(link.url, {}, depth + 1);
       b.merge(v, { minSeverity: 'low', exclude: (f) => f.ruleId === 'url.insecure-http' });
     }
@@ -113,7 +115,7 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
     // accordingly. 0.1.37: every link gets this check, whatever its position. In 0.1.36 the reordering above
     // pushed an official device-code link (microsoft.com/devicelogin) out of the five full checks.
     for (const { link } of checked) b.merge(analyzeAuthInternal(link.url, { via: 'message' }), { minSeverity: 'low' });
-    for (const link of appLinks.slice(0, MAX_LINKS)) {
+    for (const link of appLinks) {
       b.add('msg.link-unofficial');
       b.merge(analyzeQrInternal(link.url), { minSeverity: 'low' });
     }

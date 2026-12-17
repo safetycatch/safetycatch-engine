@@ -221,6 +221,8 @@ export const id: Catalog = {
   'msg.deposit-pressure.detail': 'Percakapan ini mendesak Anda menambah uang, meminjam, atau memakai tabungan atau kartu kredit untuk berinvestasi. Orang yang peduli pada Anda tidak akan menyuruh Anda berutang untuk berinvestasi.',
   'msg.hidden-chars.title': 'Karakter tersembunyi dalam pesan',
   'msg.hidden-chars.detail': 'Pesan ini berisi {count} karakter tak terlihat, trik untuk meloloskan kata-kata penipuan dari filter.',
+  'msg.link-flood.title': "Terlalu banyak tautan untuk diperiksa",
+  'msg.link-flood.detail': "Pesan ini berisi lebih dari {count} tautan. SafetyCatch memeriksa {count} yang pertama; sisanya tidak diperiksa, dan tumpukan tautan yang tidak berbahaya bisa dipakai untuk menyembunyikan tautan jahat.",
   'msg.mixed-script.title': 'Huruf mirip dari alfabet lain',
   'msg.mixed-script.detail': 'Kata "{word}" mencampur huruf dari alfabet yang berbeda sehingga tampak normal tetapi mengelabui filter spam.',
   'msg.sender-mismatch.title': 'Mengaku sebagai {brand} tetapi berasal dari {domain}',

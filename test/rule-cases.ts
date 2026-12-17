@@ -825,6 +825,7 @@ export const RULE_CASES: Record<string, RuleCase> = {
   'msg.mixed-script': { pos: [`Your ${ch(0x410)}mazon order`], neg: ['Your Amazon order'] },
   'msg.sender-mismatch': { pos: [{ input: 'PayPal: Your account is limited', ctx: { sender: 'service@paypa1-help.example' } }], neg: [{ input: 'PayPal: Your account is limited', ctx: { sender: 'service@paypal.com' } }] },
   'msg.sender-freemail': { pos: [{ input: 'PayPal: Your account is limited', ctx: { sender: 'paypal.support@gmail.com' } }], neg: [{ input: 'PayPal: Your account is limited', ctx: { sender: 'service@paypal.com' } }] },
+  'msg.link-flood': { pos: [`See ${Array.from({ length: 201 }, (_, i) => `https://n${i}.example.test/`).join(' ')}`], neg: ['See https://example.com/x and https://example.org/y'] },
   'msg.link': { pos: ['See https://example.com/x'], neg: ['No links here'], observe: (v) => Array.isArray(v.meta?.['links']) },
   'msg.link-unofficial': {
     pos: ['Your parcel is on hold, pay the fee at https://parcel-fee.example/pay'],

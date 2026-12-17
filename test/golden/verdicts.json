@@ -1,4 +1,4 @@
-{"engine":"0.1.34","format":"inputs maps each input id to its non-trivial verdicts, one string per analyzer: \"<analyzer> <level> <score> <sorted rule ids>\". An analyzer that is not listed returned level safe, score 0 and no findings.","inputs":{
+{"engine":"0.1.37","format":"inputs maps each input id to its non-trivial verdicts, one string per analyzer: \"<analyzer> <level> <score> <sorted rule ids>\". An analyzer that is not listed returned level safe, score 0 and no findings.","inputs":{
 "bait/command/00505d8805fb95":["auth low 15 url.unparseable","url low 24 url.unparseable url.very-long"],
 "bait/command/0054d8ddabdb45":["message low 10 url.very-long","qr low 19 url.insecure-http url.very-long","url low 19 url.insecure-http url.very-long"],
 "bait/command/00cffffc1c8e61":["auth low 15 url.unparseable","url low 24 url.unparseable url.very-long"],
@@ -1613,6 +1613,7 @@
 "rule/message/14c0d279ad83e8":["auth low 15 url.unparseable","message high 60 msg.authority-threat msg.combo.authority-callback","qr high 74 msg.authority-threat msg.combo.authority-callback","url low 15 url.unparseable"],
 "rule/message/14e86ba1a4658f":["auth low 15 url.unparseable","url low 15 url.unparseable"],
 "rule/message/14f011a46e9920":["auth low 15 url.unparseable","url low 15 url.unparseable"],
+"rule/message/14f41b850d4341":["auth low 15 url.unparseable","url low 15 url.unparseable"],
 "rule/message/15001fc793b460":["auth low 15 url.unparseable","url low 15 url.unparseable"],
 "rule/message/15008e341d438a":["auth low 15 url.unparseable","message low 15 msg.invest-talk","qr low 15 msg.invest-talk","url low 15 url.unparseable"],
 "rule/message/1505556f9ae2cb":["auth low 15 url.unparseable","message high 65 msg.combo.nfc-relay msg.credential-request msg.nfc-card-tap","qr critical 82 msg.combo.nfc-relay msg.credential-request msg.nfc-card-tap","url low 15 url.unparseable"],
@@ -1692,6 +1693,7 @@
 "rule/message/18d51fba46a07c":["auth low 15 url.unparseable","url low 15 url.unparseable"],
 "rule/message/18d5b1c103af2a":["auth low 15 url.unparseable","message low 20 msg.licence-threat","qr low 20 msg.licence-threat","url low 15 url.unparseable"],
 "rule/message/18d81746ffeb17":["auth low 15 url.unparseable","message low 20 msg.nfc-card-tap","qr low 20 msg.nfc-card-tap","url low 15 url.unparseable"],
+"rule/message/18d98acf018936":["auth low 15 url.unparseable","message medium 49 engine.error msg.link-flood","qr medium 49 engine.error msg.link-flood","url low 24 url.unparseable url.very-long"],
 "rule/message/18f549ce21a5c7":["auth low 15 url.unparseable","message low 20 msg.account-threat","qr low 20 msg.account-threat","url low 15 url.unparseable"],
 "rule/message/190afb70515572":["auth low 15 url.unparseable","url low 15 url.unparseable"],
 "rule/message/190f8f10406aa9":["url low 15 url.scheme.other"],

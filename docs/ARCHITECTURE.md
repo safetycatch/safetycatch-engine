@@ -32,7 +32,7 @@ flowchart LR
   CMD -->|up to 10 addresses; full check for 5| URL
   PAGE[page] -->|every command-looking line, in chunks of 200 lines / 24,000 characters| CMD
   DL[download] --> URL
-  MSG[message] -->|up to 200 links; full check for 5, other sites first| URL
+  MSG[message] -->|up to 200 links, each fully checked| URL
   MSG -->|every extracted link, as sent in a message| AUTH[auth]
   MSG -->|app links, at most 5| QR[qr]
   MSG --> CODE[code]

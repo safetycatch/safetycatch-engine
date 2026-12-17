@@ -218,6 +218,8 @@ export const fr: Catalog = {
   'msg.deposit-pressure.detail': 'La conversation vous pousse à ajouter de l’argent, à emprunter, ou à utiliser vos économies ou une carte de crédit pour investir. Personne qui tient à vous ne vous dit d’emprunter pour investir.',
   'msg.hidden-chars.title': 'Caractères cachés dans le message',
   'msg.hidden-chars.detail': 'Le message contient {count} caractères invisibles, une astuce pour faire passer des mots d’arnaque à travers les filtres.',
+  'msg.link-flood.title': "Trop de liens à vérifier",
+  'msg.link-flood.detail': "Le message contient plus de {count} liens. SafetyCatch a vérifié les {count} premiers ; les autres n’ont pas été examinés, et une pile de liens inoffensifs sert à en cacher un mauvais.",
   'msg.mixed-script.title': 'Lettres semblables venant d’un autre alphabet',
   'msg.mixed-script.detail': 'Le mot « {word} » mélange des lettres de différents alphabets : il a l’air normal mais trompe les filtres anti-spam.',
   'msg.sender-mismatch.title': 'Se présente comme {brand} mais vient de {domain}',

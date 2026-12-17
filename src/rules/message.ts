@@ -1481,6 +1481,7 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
   // what gives it away is that it speaks as a known company and links somewhere else.
   m({ id: 'msg.brand-link-mismatch', severity: 'medium', weight: 35, title: 'Says it is {brand}, but the link goes to {domain}', detail: 'The message presents itself as {brand}, but its link goes to {domain}, which is not one of the {brand} sites this app knows. Do not use the link: open the {brand} app or type the address yourself.', tags: ['brand-mismatch'], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.link', severity: 'safe', weight: 0, silent: true, title: 'Contains a link', detail: 'The message contains a link.', tags: ['link'] }),
+  m({ id: 'msg.link-flood', severity: 'medium', weight: 40, title: 'Too many links to check', detail: 'The message holds more than {count} links. SafetyCatch checked the first {count}; the rest were not looked at, and a pile of harmless links is a way to hide a bad one.', tags: ['evasion'] }),
   m({ id: 'msg.link-unofficial', severity: 'safe', weight: 0, silent: true, title: 'Link to an unrecognised site', detail: 'The message links to a site that is not a known company domain.', tags: ['link-unofficial'] }),
   // 0.1.25 (code-relay research, Dec 2026): what a security code the company sent really does (analyzers/code.ts).
   // Lighthouse toll and parcel kits, WhatsApp "GhostPairing" and fake Apple support all end with the victim typing a

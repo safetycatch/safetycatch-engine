@@ -130,7 +130,9 @@ export const PLATFORMS: readonly Platform[] = [
  * groups, posts, proxies). Used where "this is the company's own site" would otherwise silence a warning:
  * the code-relay page check (0.1.37, round-5 review). Hosts match exactly (after lower-casing and removing a
  * trailing dot) unless `suffix` is set. `paths`: user content only under these prefixes; `contains`: only
- * when the path contains one of these; `except`: the company's own pages on that host (sign-in, device pages).
+ * when the path contains one of these; `except`: the company's own pages on that host (sign-in, device pages);
+ * `notRoot`: the front page is the company's own. 0.1.38: Colab notebooks, LinkedIn profiles and company pages,
+ * YouTube community posts, X profiles and Google Maps contributor pages added (round-5 revalidation).
  */
 export interface BrandUserContent {
   readonly hosts: readonly string[];
@@ -138,21 +140,24 @@ export interface BrandUserContent {
   readonly paths?: readonly string[];
   readonly contains?: readonly string[];
   readonly except?: readonly string[];
+  /** The host's front page (`/`) is the company's own. */
+  readonly notRoot?: boolean;
 }
 
 export const BRAND_USER_CONTENT: readonly BrandUserContent[] = [
   { hosts: ['groups.google.com'] },
   { hosts: ['translate.google.com', 'translate.goog'], suffix: true },
-  { hosts: ['google.com', 'www.google.com'], paths: ['/amp/'] },
+  { hosts: ['google.com', 'www.google.com'], paths: ['/amp/', '/maps/contrib/'] },
+  { hosts: ['colab.research.google.com'], paths: ['/drive/', '/github/', '/gist/'] },
   { hosts: ['support.google.com'], contains: ['/thread/'] },
   { hosts: ['answers.microsoft.com', 'techcommunity.microsoft.com'] },
   { hosts: ['learn.microsoft.com'], contains: ['/answers/'] },
   { hosts: ['github.com', 'www.github.com'], except: ['/login', '/sessions', '/settings', '/session'] },
   { hosts: ['t.me', 'telegram.me'] },
   { hosts: ['facebook.com', 'www.facebook.com', 'm.facebook.com'], except: ['/login', '/checkpoint', '/device', '/recover', '/settings', '/security', '/two_step_verification'] },
-  { hosts: ['linkedin.com', 'www.linkedin.com'], paths: ['/pulse/', '/posts/', '/feed/update/'] },
-  { hosts: ['x.com', 'twitter.com', 'www.x.com', 'www.twitter.com'], contains: ['/status/'] },
-  { hosts: ['youtube.com', 'www.youtube.com', 'm.youtube.com'], paths: ['/watch', '/@', '/channel/', '/c/', '/shorts/', '/playlist'] },
+  { hosts: ['linkedin.com', 'www.linkedin.com'], paths: ['/pulse/', '/posts/', '/feed/update/', '/in/', '/company/', '/school/', '/showcase/', '/groups/', '/events/'] },
+  { hosts: ['x.com', 'twitter.com', 'www.x.com', 'www.twitter.com', 'mobile.x.com', 'mobile.twitter.com'], notRoot: true, except: ['/i', '/login', '/logout', '/settings', '/home', '/explore', '/notifications', '/messages', '/account', '/signup', '/tos', '/privacy', '/compose', '/search', '/oauth', '/oauth2'] },
+  { hosts: ['youtube.com', 'www.youtube.com', 'm.youtube.com'], paths: ['/watch', '/@', '/channel/', '/c/', '/shorts/', '/playlist', '/post/', '/community', '/user/'] },
   { hosts: ['instagram.com', 'www.instagram.com'], except: ['/accounts/'] },
 ];
 

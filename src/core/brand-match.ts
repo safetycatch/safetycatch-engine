@@ -199,6 +199,7 @@ export function isBrandUserContent(host: string, path: string): boolean {
   const p = path.toLowerCase();
   for (const e of BRAND_USER_CONTENT) {
     if (!e.hosts.some((x) => h === x || (e.suffix === true && h.endsWith(`.${x}`)))) continue;
+    if (e.notRoot === true && (p === '/' || p === '')) continue;
     if (e.except?.some((x) => p === x || p.startsWith(`${x}/`) || p.startsWith(`${x}?`))) continue;
     if (e.paths && !e.paths.some((x) => p.startsWith(x))) continue;
     if (e.contains && !e.contains.some((x) => p.includes(x))) continue;
